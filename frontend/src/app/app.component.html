@@ -17,4 +17,17 @@
     <span>{{ isDarkMode ? 'Light mode' : 'Dark mode' }}</span>
   </button>
 </header>
+<div *ngIf="!isOnline" class="offline-status-banner" role="status">
+  Offline Mode Active — Working from local device storage. {{ pendingSyncCount }} pending bills will auto-sync when internet returns.
+</div>
+<div *ngIf="isOnline && pendingSyncCount > 0" class="sync-status-banner" role="status">
+  Syncing {{ pendingSyncCount }} offline records...
+</div>
+<div *ngIf="syncError" class="sync-error-banner" role="alert">
+  <span>{{ syncError }}</span>
+  <button type="button" (click)="retrySync()" [disabled]="!isOnline">Retry sync</button>
+</div>
+<div *ngIf="syncMessage" class="sync-toast" role="status" aria-live="polite">
+  {{ syncMessage }}
+</div>
 <router-outlet></router-outlet>

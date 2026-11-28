@@ -51,6 +51,57 @@
   height: 1rem;
 }
 
+.offline-status-banner,
+.sync-status-banner,
+.sync-error-banner,
+.sync-toast {
+  margin: 0.65rem clamp(1rem, 3vw, 2rem);
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.offline-status-banner {
+  border-color: #fcd34d;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.sync-status-banner,
+.sync-toast {
+  border-color: #a7f3d0;
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.sync-error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.sync-error-banner button {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #991b1b;
+  padding: 0.4rem 0.65rem;
+  color: white;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sync-error-banner button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
 :host-context(html.dark) .app-global-header {
   border-color: #1f2937;
   background: #111827;
@@ -67,4 +118,23 @@
   border-color: #6366f1;
   background: #312e81;
   color: #e0e7ff;
+}
+
+:host-context(html.dark) .offline-status-banner {
+  border-color: #92400e;
+  background: #451a03;
+  color: #fde68a;
+}
+
+:host-context(html.dark) .sync-status-banner,
+:host-context(html.dark) .sync-toast {
+  border-color: #065f46;
+  background: #022c22;
+  color: #a7f3d0;
+}
+
+:host-context(html.dark) .sync-error-banner {
+  border-color: #7f1d1d;
+  background: #450a0a;
+  color: #fecaca;
 }

@@ -1,8 +1,10 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, of } from 'rxjs';
-import { catchError, tap } from 'rxjs/operators';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { Observable, from, of, throwError } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
+import { OfflineDbService } from './offline-db.service';
+import { OfflineSyncService } from './offline-sync.service';
 
 export interface Product {
   id?: number;
@@ -89,10 +91,13 @@ export class InventoryService {
   private readonly productUrl = `${this.apiBaseUrl}/api/products`;
   private readonly khataUrl = `${this.apiBaseUrl}/api/khata`;
   private readonly userUrl = `${this.apiBaseUrl}/api/users`;
-  private readonly localStorageKey = 'kirana-inventory-products';
   private readonly supplierStorageKey = 'kirana-suppliers';
 
-  constructor(private http: HttpClient) {}
+  constructor(
+    private http: HttpClient,
+    private readonly offlineDb: OfflineDbService,
+    private readonly offlineSync: OfflineSyncService
+  ) {}
 
   private authHeaders(): HttpHeaders {
     const token = localStorage.getItem('kirana-auth-token');
@@ -104,24 +109,6 @@ export class InventoryService {
     return new HttpHeaders({
       Authorization: `Bearer ${token}`
     });
-  }
-
-  private readLocalProducts(): Product[] {
-    const raw = localStorage.getItem(this.localStorageKey);
-    if (!raw) {
-      return this.defaultProducts();
-    }
-
-    try {
-      const parsed = JSON.parse(raw) as Product[];
-      return Array.isArray(parsed) && parsed.length > 0 ? parsed : this.defaultProducts();
-    } catch {
-      return this.defaultProducts();
-    }
-  }
-
-  private persistLocalProducts(products: Product[]): void {
-    localStorage.setItem(this.localStorageKey, JSON.stringify(products));
   }
 
   private readLocalSuppliers(): Supplier[] {
@@ -170,59 +157,17 @@ export class InventoryService {
     localStorage.setItem(this.supplierStorageKey, JSON.stringify(suppliers));
   }
 
-  private defaultProducts(): Product[] {
-    const products: Product[] = [
-      {
-        id: 1,
-        name: 'Rice Bag',
-        brand: 'Hulchul',
-        category: 'Groceries',
-        currentStock: 48,
-        minStockAlert: 12,
-        purchasePrice: 1900,
-        mrp: 2200,
-        salePrice: 2200,
-        unit: 'kg',
-        sku: 'RICE-001',
-        hsn: '1006'
-      },
-      {
-        id: 2,
-        name: 'Atta',
-        brand: 'Shakti',
-        category: 'Groceries',
-        currentStock: 18,
-        minStockAlert: 15,
-        purchasePrice: 760,
-        mrp: 890,
-        salePrice: 890,
-        unit: 'kg',
-        sku: 'ATTA-001',
-        hsn: '1101'
-      },
-      {
-        id: 3,
-        name: 'Cooking Oil',
-        brand: 'Fortune',
-        category: 'Groceries',
-        currentStock: 7,
-        minStockAlert: 12,
-        purchasePrice: 1450,
-        mrp: 1680,
-        salePrice: 1680,
-        unit: 'L',
-        sku: 'OIL-001',
-        hsn: '1515'
-      }
-    ];
-
-    this.persistLocalProducts(products);
-    return products;
-  }
-
   getProducts(): Observable<Product[]> {
     return this.http.get<Product[]>(this.productUrl, { headers: this.authHeaders() }).pipe(
-      tap((products) => this.persistLocalProducts(products))
+      switchMap((products) => from(this.offlineSync.cacheProductsSnapshot(products)).pipe(
+        switchMap(() => from(this.offlineSync.getCachedProducts()))
+      )),
+      catchError((error: unknown) => {
+        if (!(error instanceof HttpErrorResponse) || error.status !== 0) {
+          return throwError(() => error);
+        }
+        return from(this.offlineSync.getCachedProducts());
+      })
     );
   }
 
@@ -246,54 +191,36 @@ export class InventoryService {
   }
 
   addProduct(product: Product): Observable<Product> {
-    return this.http.post<Product>(this.productUrl, product, { headers: this.authHeaders() }).pipe(
-      tap((savedProduct) => {
-        const products = this.readLocalProducts();
-        this.persistLocalProducts([savedProduct, ...products.filter((item) => item.id !== savedProduct.id)]);
-      })
+    return this.offlineSync.executeOrQueue<Product>(
+      this.productUrl,
+      'POST',
+      product,
+      `Create product: ${product.name}`
     );
   }
 
   updateProduct(id: number, product: Product): Observable<Product> {
-    return this.http.put<Product>(`${this.productUrl}/${id}`, product, { headers: this.authHeaders() }).pipe(
-      tap((savedProduct) => {
-        const products = this.readLocalProducts();
-        this.persistLocalProducts(products.map((item) => item.id === id ? savedProduct : item));
-      })
+    return this.offlineSync.executeOrQueue<Product>(
+      `${this.productUrl}/${id}`,
+      'PUT',
+      product,
+      `Update product: ${product.name}`
     );
   }
 
   deductStockBatch(items: Array<{ productId: number; quantity: number }>): Observable<void> {
-    return this.http.post<void>(
+    return this.offlineSync.executeOrQueue<void>(
       `${this.apiBaseUrl}/api/checkout/stock-deductions`,
+      'POST',
       { items },
-      { headers: this.authHeaders() }
-    ).pipe(
-      tap(() => {
-        const deductions = new Map<number, number>();
-        items.forEach((item) => deductions.set(item.productId, item.quantity));
-        const products = this.readLocalProducts().map((product) => {
-          const quantity = product.id == null ? undefined : deductions.get(product.id);
-          return quantity == null
-            ? product
-            : {
-              ...product,
-              currentStock: Math.round(
-                (Number(product.currentStock ?? 0) - quantity + Number.EPSILON) * 1000
-              ) / 1000
-            };
-        });
-        this.persistLocalProducts(products);
-      })
+      'POS bill stock deduction'
     );
   }
 
   deleteProduct(id: number): Observable<void> {
     return this.http.delete<void>(`${this.productUrl}/${id}`, { headers: this.authHeaders() }).pipe(
-      tap(() => {
-        const filtered = this.readLocalProducts().filter((item) => item.id !== id);
-        this.persistLocalProducts(filtered);
-      })
+      switchMap(() => from(this.offlineDb.db.products.delete(id))),
+      map(() => undefined)
     );
   }
 

@@ -1,7 +1,8 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Subscription } from 'rxjs';
 
 import {
   KhataCustomer,
@@ -9,6 +10,7 @@ import {
   KhataTransaction,
   KhataTransactionType
 } from '../../services/khata.service';
+import { OfflineSyncService } from '../../services/offline-sync.service';
 
 @Component({
   selector: 'app-khata-page',
@@ -17,7 +19,7 @@ import {
   templateUrl: './khata.component.html',
   styleUrls: ['./khata.component.css']
 })
-export class KhataPageComponent implements OnInit {
+export class KhataPageComponent implements OnDestroy, OnInit {
   customers: KhataCustomer[] = [];
   selectedCustomer: KhataCustomer | null = null;
   transactions: KhataTransaction[] = [];
@@ -34,6 +36,7 @@ export class KhataPageComponent implements OnInit {
   transactionError = '';
   transactionAmount: number | null = null;
   transactionNotes = '';
+  private readonly subscriptions = new Subscription();
 
   customerForm = {
     customerName: '',
@@ -42,10 +45,33 @@ export class KhataPageComponent implements OnInit {
     creditLimit: 5000
   };
 
-  constructor(private readonly khataService: KhataService) {}
+  constructor(
+    private readonly khataService: KhataService,
+    private readonly offlineSync: OfflineSyncService
+  ) {}
 
   ngOnInit(): void {
+    this.subscriptions.add(this.offlineSync.entityMappings$.subscribe((mapping) => {
+      if (mapping.entity !== 'customer') {
+        return;
+      }
+      const localCustomer = this.customers.find((customer) => customer.id === mapping.localId);
+      if (!localCustomer) {
+        return;
+      }
+      const updatedCustomer = { ...localCustomer, id: mapping.serverId };
+      this.customers = this.customers.map((customer) =>
+        customer.id === mapping.localId ? updatedCustomer : customer
+      );
+      if (this.selectedCustomer?.id === mapping.localId) {
+        this.selectedCustomer = updatedCustomer;
+      }
+    }));
     this.loadCustomers();
+  }
+
+  ngOnDestroy(): void {
+    this.subscriptions.unsubscribe();
   }
 
   get filteredCustomers(): KhataCustomer[] {

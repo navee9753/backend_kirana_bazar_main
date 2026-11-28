@@ -1,8 +1,10 @@
-import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, from, throwError } from 'rxjs';
+import { catchError, map, switchMap } from 'rxjs/operators';
 
 import { environment } from '../../environments/environment';
+import { OfflineSyncService } from './offline-sync.service';
 
 export type KhataTransactionType = 'UDHAR_GIVEN' | 'PAYMENT_RECEIVED';
 
@@ -49,44 +51,74 @@ export interface KhataCheckoutCreditRequest {
 export class KhataService {
   private readonly baseUrl = `${environment.apiBaseUrl}/api/khata`;
 
-  constructor(private readonly http: HttpClient) {}
+  constructor(
+    private readonly http: HttpClient,
+    private readonly offlineSync: OfflineSyncService
+  ) {}
 
   getCustomers(): Observable<KhataCustomer[]> {
     return this.http.get<KhataCustomer[]>(`${this.baseUrl}/customers`, {
       headers: this.authHeaders()
-    });
+    }).pipe(
+      switchMap((customers) => from(this.offlineSync.cacheCustomersSnapshot(customers)).pipe(
+        switchMap(() => from(this.offlineSync.getCachedCustomers()))
+      )),
+      catchError((error: unknown) => {
+        if (!(error instanceof HttpErrorResponse) || error.status !== 0) {
+          return throwError(() => error);
+        }
+        return from(this.offlineSync.getCachedCustomers());
+      })
+    );
   }
 
   createCustomer(request: KhataCustomerRequest): Observable<KhataCustomer> {
-    return this.http.post<KhataCustomer>(`${this.baseUrl}/customers`, request, {
-      headers: this.authHeaders()
-    });
+    return this.offlineSync.executeOrQueue<KhataCustomer>(
+      `${this.baseUrl}/customers`,
+      'POST',
+      request,
+      `Create Khata customer: ${request.customerName}`
+    );
   }
 
   updateCustomer(customerId: number, request: KhataCustomerRequest): Observable<KhataCustomer> {
-    return this.http.put<KhataCustomer>(`${this.baseUrl}/customers/${customerId}`, request, {
-      headers: this.authHeaders()
-    });
+    return this.offlineSync.executeOrQueue<KhataCustomer>(
+      `${this.baseUrl}/customers/${customerId}`,
+      'PUT',
+      request,
+      `Update Khata customer: ${request.customerName}`
+    );
   }
 
   getTransactions(customerId: number): Observable<KhataTransaction[]> {
     return this.http.get<KhataTransaction[]>(`${this.baseUrl}/customers/${customerId}/transactions`, {
       headers: this.authHeaders()
-    });
+    }).pipe(
+      catchError((error: unknown) => {
+        if (!(error instanceof HttpErrorResponse) || error.status !== 0) {
+          return throwError(() => error);
+        }
+        return from(this.offlineSync.getCachedTransactions(customerId));
+      })
+    );
   }
 
   createTransaction(customerId: number, request: KhataTransactionRequest): Observable<KhataCustomer> {
-    return this.http.post<KhataCustomer>(
+    return this.offlineSync.executeOrQueue<KhataCustomer>(
       `${this.baseUrl}/customers/${customerId}/transactions`,
+      'POST',
       request,
-      { headers: this.authHeaders() }
+      `Khata ${request.transactionType === 'UDHAR_GIVEN' ? 'udhar' : 'payment'} for customer ${customerId}`
     );
   }
 
   checkoutCredit(request: KhataCheckoutCreditRequest): Observable<KhataCustomer> {
-    return this.http.post<KhataCustomer>(`${this.baseUrl}/checkout-credit`, request, {
-      headers: this.authHeaders()
-    });
+    return this.offlineSync.executeOrQueue<KhataCustomer>(
+      `${this.baseUrl}/checkout-credit`,
+      'POST',
+      request,
+      `Khata credit checkout for customer ${request.customerId}`
+    );
   }
 
   private authHeaders(): HttpHeaders {

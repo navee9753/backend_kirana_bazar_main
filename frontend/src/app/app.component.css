@@ -80,6 +80,36 @@
   font-size: 0.75rem;
 }
 
+.install-instructions {
+  margin: -0.25rem clamp(1rem, 3vw, 2rem) 0.65rem;
+  border: 1px solid #a7f3d0;
+  border-radius: 0.85rem;
+  background: #f0fdf4;
+  padding: 0.8rem 1rem;
+  color: #064e3b;
+}
+
+.install-instructions-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.install-instructions-heading h2 {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.install-instructions ol {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0.65rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
 .install-app-button {
   flex: 0 0 auto;
   min-height: 2.4rem;
@@ -234,4 +264,10 @@
 :host-context(html.dark) .install-app-banner span,
 :host-context(html.dark) .dismiss-install-button {
   color: #6ee7b7;
+}
+
+:host-context(html.dark) .install-instructions {
+  border-color: #065f46;
+  background: #022c22;
+  color: #d1fae5;
 }

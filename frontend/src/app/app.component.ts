@@ -31,6 +31,7 @@ export class AppComponent implements OnInit, OnDestroy {
   installError: string | null = null;
   installBannerDismissed = false;
   installingApp = false;
+  showInstallInstructions = false;
   private deferredPrompt: InstallPromptEvent | null = null;
   private isInstalled = window.matchMedia('(display-mode: standalone)').matches
     || (navigator as Navigator & { standalone?: boolean }).standalone === true;
@@ -62,7 +63,36 @@ export class AppComponent implements OnInit, OnDestroy {
   }
 
   get showInstallBanner(): boolean {
-    return this.deferredPrompt !== null && !this.isInstalled && !this.installBannerDismissed;
+    return !this.isInstalled && !this.installBannerDismissed;
+  }
+
+  get deferredPromptAvailable(): boolean {
+    return this.deferredPrompt !== null;
+  }
+
+  get installInstructions(): string[] {
+    const userAgent = navigator.userAgent;
+    const isAppleMobile = /iPhone|iPad|iPod/.test(userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isAppleMobile) {
+      return [
+        'Open this page in Safari.',
+        'Tap Share, then choose Add to Home Screen.',
+        'Tap Add. Launch Naveen Kirana from the new home-screen icon.'
+      ];
+    }
+    if (/Android/i.test(userAgent)) {
+      return [
+        'Open this page in Chrome.',
+        'Tap the menu (⋮), then choose Install app or Add to Home screen.',
+        'Confirm the prompt to add Naveen Kirana to your home screen.'
+      ];
+    }
+    return [
+      'Open this page in Chrome or Microsoft Edge.',
+      'Use the install icon in the address bar, or open the browser menu and choose Install app.',
+      'Confirm to launch Naveen Kirana in its own app window.'
+    ];
   }
 
   @HostListener('window:beforeinstallprompt', ['$event'])
@@ -82,7 +112,11 @@ export class AppComponent implements OnInit, OnDestroy {
 
   async installApp(): Promise<void> {
     const prompt = this.deferredPrompt;
-    if (!prompt || this.installingApp) {
+    if (this.installingApp || this.isInstalled) {
+      return;
+    }
+    if (!prompt) {
+      this.showInstallInstructions = true;
       return;
     }
 
@@ -94,6 +128,9 @@ export class AppComponent implements OnInit, OnDestroy {
       this.deferredPrompt = null;
       if (choice.outcome === 'accepted') {
         this.isInstalled = true;
+        this.showInstallInstructions = false;
+      } else {
+        this.showInstallInstructions = true;
       }
     } catch (error: unknown) {
       this.installError = error instanceof Error
@@ -107,6 +144,11 @@ export class AppComponent implements OnInit, OnDestroy {
 
   dismissInstallBanner(): void {
     this.installBannerDismissed = true;
+    this.showInstallInstructions = false;
+  }
+
+  closeInstallInstructions(): void {
+    this.showInstallInstructions = false;
   }
 
   retrySync(): void {

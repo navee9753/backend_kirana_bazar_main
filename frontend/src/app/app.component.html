@@ -20,16 +20,25 @@
 <section *ngIf="showInstallBanner" class="install-app-banner" aria-label="Install app">
   <div>
     <strong>Use NAVEEN KIRANA BAZAR like an app</strong>
-    <span>Install it on this device for a full-screen experience.</span>
+    <span>{{ deferredPromptAvailable ? 'Install it directly for a full-screen experience.' : 'Add it to your home screen for a full-screen experience.' }}</span>
   </div>
   <button type="button" class="install-app-button" (click)="installApp()" [disabled]="installingApp">
-    {{ installingApp ? 'Opening…' : 'Install Mobile App' }}
+    {{ installingApp ? 'Opening…' : (deferredPromptAvailable ? 'Install Mobile App' : 'How to install') }}
   </button>
   <button type="button" class="dismiss-install-button" (click)="dismissInstallBanner()" aria-label="Dismiss install banner">
     ×
   </button>
 </section>
 <p *ngIf="installError" class="install-error" role="alert">{{ installError }}</p>
+<section *ngIf="showInstallInstructions" class="install-instructions" aria-labelledby="installInstructionsTitle">
+  <div class="install-instructions-heading">
+    <h2 id="installInstructionsTitle">Add Naveen Kirana to your device</h2>
+    <button type="button" class="dismiss-install-button" (click)="closeInstallInstructions()" aria-label="Close install instructions">×</button>
+  </div>
+  <ol>
+    <li *ngFor="let instruction of installInstructions">{{ instruction }}</li>
+  </ol>
+</section>
 <div *ngIf="!isOnline" class="offline-status-banner" role="status">
   Offline Mode Active — Working from local device storage. {{ pendingSyncCount }} pending bills will auto-sync when internet returns.
 </div>

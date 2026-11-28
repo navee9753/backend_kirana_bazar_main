@@ -40,6 +40,14 @@ public class KhataController {
         return ResponseEntity.status(HttpStatus.CREATED).body(khataLedgerService.createCustomer(request));
     }
 
+    @PutMapping("/khata/customers/{id}")
+    public KhataCustomerResponse updateCustomer(
+            @PathVariable Long id,
+            @Valid @RequestBody KhataCustomerRequest request
+    ) {
+        return khataLedgerService.updateCustomer(id, request);
+    }
+
     @GetMapping("/khata/customers/{id}/transactions")
     public List<KhataTransactionResponse> getCustomerTransactions(@PathVariable Long id) {
         return khataLedgerService.getTransactions(id);

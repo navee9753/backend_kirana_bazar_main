@@ -1,6 +1,7 @@
 package com.kirana.inventory.service;
 
 import com.kirana.inventory.dto.KhataCheckoutCreditRequest;
+import com.kirana.inventory.dto.KhataCustomerRequest;
 import com.kirana.inventory.dto.KhataTransactionRequest;
 import com.kirana.inventory.model.KhataCustomer;
 import com.kirana.inventory.model.KhataTransaction;
@@ -58,6 +59,28 @@ class KhataLedgerServiceTest {
         assertEquals(KhataTransactionType.PAYMENT_RECEIVED, transaction.getValue().getTransactionType());
         assertEquals(new BigDecimal("75.00"), transaction.getValue().getAmount());
         assertEquals("Paid via PhonePe", transaction.getValue().getNotes());
+    }
+
+    @Test
+    void customerUpdateChangesProfileAndCreditLimitWithoutChangingBalance() {
+        KhataCustomer customer = customer(10L, "250.00");
+        customer.setPhoneNumber("9876543210");
+        when(customerRepository.findByIdForUpdate(10L)).thenReturn(Optional.of(customer));
+        when(customerRepository.existsByPhoneNumberAndIdNot("9876543211", 10L)).thenReturn(false);
+        when(customerRepository.save(any(KhataCustomer.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.updateCustomer(10L, new KhataCustomerRequest(
+                "Updated Customer",
+                "9876543211",
+                "Updated address",
+                new BigDecimal("7500.00")
+        ));
+
+        assertEquals("Updated Customer", customer.getCustomerName());
+        assertEquals("9876543211", customer.getPhoneNumber());
+        assertEquals("Updated address", customer.getAddress());
+        assertEquals(new BigDecimal("7500.00"), customer.getCreditLimit());
+        assertEquals(new BigDecimal("250.00"), customer.getOutstandingBalance());
     }
 
     @Test

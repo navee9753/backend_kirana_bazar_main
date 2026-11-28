@@ -63,6 +63,12 @@ export class KhataService {
     });
   }
 
+  updateCustomer(customerId: number, request: KhataCustomerRequest): Observable<KhataCustomer> {
+    return this.http.put<KhataCustomer>(`${this.baseUrl}/customers/${customerId}`, request, {
+      headers: this.authHeaders()
+    });
+  }
+
   getTransactions(customerId: number): Observable<KhataTransaction[]> {
     return this.http.get<KhataTransaction[]>(`${this.baseUrl}/customers/${customerId}/transactions`, {
       headers: this.authHeaders()

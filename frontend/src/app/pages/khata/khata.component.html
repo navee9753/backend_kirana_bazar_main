@@ -111,6 +111,9 @@
               <p>{{ customer.phoneNumber }}<span *ngIf="customer.address"> · {{ customer.address }}</span></p>
             </div>
           </div>
+          <button type="button" class="button button-secondary" (click)="editCustomer(customer)">
+            Edit details
+          </button>
           <a *ngIf="customer.phoneNumber; else unavailableWhatsApp"
              class="button button-whatsapp" [href]="whatsappUrl(customer)" target="_blank" rel="noopener noreferrer">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -235,7 +238,7 @@
   <div *ngIf="showCustomerForm" class="modal-backdrop" role="presentation" (click)="closeCustomerForm()">
     <section class="customer-modal app-card" role="dialog" aria-modal="true" aria-labelledby="newCustomerTitle" (click)="$event.stopPropagation()">
       <header class="modal-heading">
-        <div><p class="eyebrow">Khata profile</p><h2 id="newCustomerTitle">Add new customer</h2></div>
+        <div><p class="eyebrow">Khata profile</p><h2 id="newCustomerTitle">{{ editingCustomerId === null ? 'Add new customer' : 'Edit customer details' }}</h2></div>
         <button type="button" class="icon-button" aria-label="Close dialog" (click)="closeCustomerForm()">×</button>
       </header>
       <form (ngSubmit)="saveCustomer()">
@@ -259,7 +262,7 @@
         <footer class="form-actions">
           <button type="button" class="button button-secondary btn-secondary" (click)="closeCustomerForm()" [disabled]="savingCustomer">Cancel</button>
           <button type="submit" class="button btn-primary" [disabled]="savingCustomer">
-            {{ savingCustomer ? 'Saving…' : 'Create customer' }}
+            {{ savingCustomer ? 'Saving…' : (editingCustomerId === null ? 'Create customer' : 'Save changes') }}
           </button>
         </footer>
       </form>

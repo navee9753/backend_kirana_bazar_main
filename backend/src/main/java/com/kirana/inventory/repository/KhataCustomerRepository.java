@@ -18,6 +18,8 @@ public interface KhataCustomerRepository extends JpaRepository<KhataCustomer, Lo
 
     boolean existsByPhoneNumber(String phoneNumber);
 
+    boolean existsByPhoneNumberAndIdNot(String phoneNumber, Long id);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT customer FROM KhataCustomer customer WHERE customer.id = :id")
     Optional<KhataCustomer> findByIdForUpdate(@Param("id") Long id);

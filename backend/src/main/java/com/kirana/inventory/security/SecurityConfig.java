@@ -47,11 +47,14 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers("/ping").permitAll()
+                        .requestMatchers("/error").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/users/login").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/dashboard/**", "/api/products/**", "/api/khata/**", "/api/festivals").hasAnyAuthority("ROLE_ADMIN", "ROLE_WORKER")
                         .requestMatchers(HttpMethod.POST, "/api/products").hasAuthority("ROLE_ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/khata").hasAnyAuthority("ROLE_ADMIN", "ROLE_WORKER")
                         .requestMatchers(HttpMethod.POST, "/api/khata/customers/**", "/api/khata/checkout-credit").hasAnyAuthority("ROLE_ADMIN", "ROLE_WORKER")
+                        .requestMatchers(HttpMethod.PUT, "/api/khata/customers/**").hasAnyAuthority("ROLE_ADMIN", "ROLE_WORKER")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

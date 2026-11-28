@@ -27,6 +27,7 @@ export class KhataPageComponent implements OnInit {
   savingCustomer = false;
   savingTransaction = false;
   showCustomerForm = false;
+  editingCustomerId: number | null = null;
   transactionFormType: KhataTransactionType | null = null;
   loadError = '';
   customerError = '';
@@ -114,8 +115,21 @@ export class KhataPageComponent implements OnInit {
   }
 
   openCustomerForm(): void {
+    this.editingCustomerId = null;
     this.customerError = '';
     this.customerForm = { customerName: '', phoneNumber: '', address: '', creditLimit: 5000 };
+    this.showCustomerForm = true;
+  }
+
+  editCustomer(customer: KhataCustomer): void {
+    this.editingCustomerId = customer.id;
+    this.customerError = '';
+    this.customerForm = {
+      customerName: customer.customerName,
+      phoneNumber: customer.phoneNumber ?? '',
+      address: customer.address ?? '',
+      creditLimit: Number(customer.creditLimit)
+    };
     this.showCustomerForm = true;
   }
 
@@ -123,6 +137,7 @@ export class KhataPageComponent implements OnInit {
     if (!this.savingCustomer) {
       this.showCustomerForm = false;
       this.customerError = '';
+      this.editingCustomerId = null;
     }
   }
 
@@ -148,14 +163,21 @@ export class KhataPageComponent implements OnInit {
 
     this.savingCustomer = true;
     this.customerError = '';
-    this.khataService.createCustomer(request).subscribe({
+    const request$ = this.editingCustomerId === null
+      ? this.khataService.createCustomer(request)
+      : this.khataService.updateCustomer(this.editingCustomerId, request);
+    request$.subscribe({
       next: (customer) => {
         this.savingCustomer = false;
         this.showCustomerForm = false;
-        this.customers = [customer, ...this.customers].sort(
+        this.editingCustomerId = null;
+        this.customers = this.customers
+          .filter((item) => item.id !== customer.id)
+          .concat(customer)
+          .sort(
           (left, right) => Number(right.outstandingBalance) - Number(left.outstandingBalance)
         );
-        this.selectCustomer(customer);
+        this.selectedCustomer = customer;
       },
       error: (error: HttpErrorResponse) => {
         this.savingCustomer = false;

@@ -67,6 +67,23 @@ public class KhataLedgerService {
         return toCustomerResponse(customerRepository.save(customer));
     }
 
+    @Transactional
+    public KhataCustomerResponse updateCustomer(Long customerId, KhataCustomerRequest request) {
+        KhataCustomer customer = lockCustomer(customerId);
+        String phoneNumber = request.phoneNumber().trim();
+        if (customerRepository.existsByPhoneNumberAndIdNot(phoneNumber, customerId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A customer with this phone number already exists");
+        }
+
+        customer.setCustomerName(request.customerName().trim());
+        customer.setPhoneNumber(phoneNumber);
+        customer.setAddress(cleanOptionalText(request.address()));
+        customer.setCreditLimit(request.creditLimit() == null
+                ? new BigDecimal("5000.00")
+                : request.creditLimit());
+        return toCustomerResponse(customerRepository.save(customer));
+    }
+
     @Transactional(readOnly = true)
     public List<KhataTransactionResponse> getTransactions(Long customerId) {
         requireCustomer(customerId);

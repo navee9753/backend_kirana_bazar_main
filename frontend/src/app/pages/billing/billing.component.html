@@ -1,4 +1,4 @@
-<section class="page-shell">
+<section class="page-shell" [class.mobile-cart-mode]="isMobileCartOpen">
   <header class="page-head">
     <div>
       <p class="eyebrow">Point of sale</p>
@@ -32,53 +32,67 @@
     </div>
   </header>
 
-  <div class="billing-grid">
-    <section class="catalog-panel app-card" aria-label="Product catalog">
+  <div class="billing-grid" [class.mobile-cart-mode]="isMobileCartOpen">
+    <section
+      class="catalog-panel app-card"
+      [class.mobile-hidden]="isMobileCartOpen"
+      aria-label="Product catalog"
+    >
       <div class="catalog-toolbar">
-        <label class="search-box">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="7" />
-            <path stroke-linecap="round" d="m20 20-4-4" />
-          </svg>
-          <input
-            type="search"
-            class="form-input"
-            name="productSearch"
-            placeholder="Search products by name or brand"
-            [(ngModel)]="searchTerm"
-            autofocus
-            autocomplete="off"
-            aria-label="Search products by name or brand"
-          />
-        </label>
-        <button
-          type="button"
-          class="category-chip loose-filter-chip"
-          [class.selected]="looseOnly"
-          [attr.aria-pressed]="looseOnly"
-          (click)="looseOnly = !looseOnly; selectedCategory = 'All'"
-        >
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m-5-3 5 3 5-3M7 6l5-3 5 3" />
-          </svg>
-          Loose Staples
-        </button>
-        <div class="category-chips" aria-label="Filter products by category">
+        <div class="search-control">
+          <label class="search-box">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="7" />
+              <path stroke-linecap="round" d="m20 20-4-4" />
+            </svg>
+            <input
+              type="search"
+              class="form-input"
+              name="productSearch"
+              placeholder="Search products by name or brand"
+              [(ngModel)]="searchTerm"
+              autocomplete="off"
+              aria-label="Search products by name or brand"
+            />
+          </label>
+          <button
+            *ngIf="searchTerm"
+            type="button"
+            class="clear-search"
+            aria-label="Clear product search"
+            (click)="searchTerm = ''"
+          >×</button>
+        </div>
+        <div class="category-filter-row">
           <button
             type="button"
-            class="category-chip"
-            [class.selected]="selectedCategory === 'All' && !looseOnly"
-            [attr.aria-pressed]="selectedCategory === 'All' && !looseOnly"
-            (click)="selectedCategory = 'All'; looseOnly = false"
-          >All</button>
-          <button
-            *ngFor="let category of categories"
-            type="button"
-            class="category-chip"
-            [class.selected]="selectedCategory === category"
-            [attr.aria-pressed]="selectedCategory === category"
-            (click)="selectedCategory = category; looseOnly = false"
-          >{{ category }}</button>
+            class="category-chip loose-filter-chip"
+            [class.selected]="looseOnly"
+            [attr.aria-pressed]="looseOnly"
+            (click)="looseOnly = !looseOnly; selectedCategory = 'All'"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m-5-3 5 3 5-3M7 6l5-3 5 3" />
+            </svg>
+            Loose Staples
+          </button>
+          <div class="category-chips" aria-label="Filter products by category">
+              <button
+                type="button"
+                class="category-chip"
+                [class.selected]="selectedCategory === 'All' && !looseOnly"
+                [attr.aria-pressed]="selectedCategory === 'All' && !looseOnly"
+                (click)="selectedCategory = 'All'; looseOnly = false"
+              >All</button>
+              <button
+                *ngFor="let category of categories"
+                type="button"
+                class="category-chip"
+                [class.selected]="selectedCategory === category"
+                [attr.aria-pressed]="selectedCategory === category"
+                (click)="selectedCategory = category; looseOnly = false"
+              >{{ category }}</button>
+          </div>
         </div>
       </div>
 
@@ -89,12 +103,13 @@
           *ngFor="let product of filteredProducts"
           type="button"
           class="product-card app-card"
+          [class.product-card-feedback]="lastAddedProductId === product.id"
           [disabled]="product.currentStock <= 0 || settling"
           (click)="selectProduct(product)"
         >
           <span class="product-category">{{ product.category || 'Product' }}</span>
-          <strong class="product-name">{{ product.name }}</strong>
-          <span class="product-brand">{{ product.brand || '—' }}</span>
+          <strong class="product-name product-name-clamp">{{ product.name }}</strong>
+          <span class="product-brand product-unit-badge">{{ product.brand || '—' }} · {{ product.unit || 'Unit' }}</span>
           <span class="product-price">MRP {{ formatCurrency(product.mrp) }}</span>
           <span *ngIf="product.salePrice != null && product.salePrice !== product.mrp" class="product-sale-price">
             Sale {{ formatCurrency(product.salePrice) }}
@@ -103,6 +118,7 @@
             {{ product.currentStock <= 0 ? 'Out of stock' : (product.isLooseItem ? formatWeight(product.currentStock) : product.currentStock + ' ' + (product.unit || 'in stock')) }}
           </span>
           <span class="add-product" aria-hidden="true">+</span>
+          <span *ngIf="lastAddedProductId === product.id" class="product-added-check" aria-label="Added">✓</span>
         </button>
       </div>
       <p *ngIf="!loading && !loadError && !filteredProducts.length" class="catalog-message">
@@ -110,11 +126,21 @@
       </p>
     </section>
 
-    <aside id="billing-checkout" class="basket-panel app-card" aria-label="Current bill">
+    <aside
+      id="billing-checkout"
+      class="basket-panel app-card"
+      [class.mobile-hidden]="!isMobileCartOpen"
+      aria-label="Current bill"
+    >
+      <div class="mobile-cart-header">
+        <button type="button" class="back-to-products" (click)="isMobileCartOpen = false">
+          <span aria-hidden="true">←</span> Back to Add More Items
+        </button>
+      </div>
       <div class="basket-heading">
         <div>
           <p class="eyebrow">Current transaction</p>
-          <h3>Digital Basket <span class="item-count">{{ cart.length }}</span></h3>
+          <h3>Digital Basket <span class="item-count">{{ totalCartItemsCount }}</span></h3>
         </div>
         <span class="basket-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -232,124 +258,6 @@
             <strong>{{ formatCurrency(netPayable) }}</strong>
           </div>
 
-          <a *ngIf="cart.length" href="#billing-checkout"
-             class="mobile-checkout-bar lg:hidden fixed bottom-16 inset-x-3 z-40 bg-indigo-600 text-white rounded-xl p-3 shadow-lg">
-            <span class="mobile-checkout-count">{{ cart.length }} item{{ cart.length === 1 ? '' : 's' }}</span>
-            <span class="mobile-checkout-total">{{ formatCurrency(netPayable) }}</span>
-            <span class="mobile-checkout-action">Checkout <span aria-hidden="true">→</span></span>
-          </a>
-
-          <div
-            *ngIf="calculatorProduct as looseProduct"
-            class="calculator-backdrop"
-            role="presentation"
-            (click)="closeCalculator()"
-          >
-            <section
-              class="loose-calculator"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="looseCalculatorTitle"
-              (click)="$event.stopPropagation()"
-              (keydown.escape)="closeCalculator()"
-            >
-              <header class="calculator-heading">
-                <div>
-                  <p class="eyebrow">Weight-to-price calculator</p>
-                  <h2 id="looseCalculatorTitle">
-                    Loose Item Calculator: {{ looseProduct.name }} ({{ formatCurrency(looseProduct.mrp) }}/Kg)
-                  </h2>
-                </div>
-                <button type="button" class="calculator-close" aria-label="Close calculator" (click)="closeCalculator()">×</button>
-              </header>
-
-              <div class="calculator-modes" role="tablist" aria-label="Choose calculator input">
-                <button
-                  type="button"
-                  role="tab"
-                  [attr.aria-selected]="calculatorMode === 'weight'"
-                  [class.active]="calculatorMode === 'weight'"
-                  (click)="setCalculatorMode('weight')"
-                >Enter Weight</button>
-                <button
-                  type="button"
-                  role="tab"
-                  [attr.aria-selected]="calculatorMode === 'amount'"
-                  [class.active]="calculatorMode === 'amount'"
-                  (click)="setCalculatorMode('amount')"
-                >Enter Rupee Amount</button>
-              </div>
-
-              <div *ngIf="calculatorMode === 'weight'" class="calculator-input-panel">
-                <label for="calculatorWeight">Weight to sell</label>
-                <div class="calculator-weight-entry">
-                  <input
-                    class="form-input"
-                    id="calculatorWeight"
-                    type="number"
-                    name="calculatorWeight"
-                    min="0"
-                    [step]="calculatorWeightUnit === 'g' ? 1 : 0.001"
-                    inputmode="decimal"
-                    [(ngModel)]="calculatorWeightInput"
-                    aria-label="Weight to sell"
-                  />
-                  <div class="weight-units" aria-label="Weight unit">
-                    <button type="button" [class.active]="calculatorWeightUnit === 'g'" [attr.aria-pressed]="calculatorWeightUnit === 'g'" (click)="setCalculatorWeightUnit('g')">g</button>
-                    <button type="button" [class.active]="calculatorWeightUnit === 'kg'" [attr.aria-pressed]="calculatorWeightUnit === 'kg'" (click)="setCalculatorWeightUnit('kg')">Kg</button>
-                  </div>
-                </div>
-                <div class="weight-presets" aria-label="Quick weight amounts">
-                  <button type="button" (click)="setWeightPreset(100)">100g</button>
-                  <button type="button" (click)="setWeightPreset(250)">250g</button>
-                  <button type="button" (click)="setWeightPreset(500)">500g</button>
-                  <button type="button" (click)="setWeightPreset(1000)">1 Kg</button>
-                </div>
-                <p class="calculator-result">
-                  Price to charge <strong>{{ formatCurrency(calculatorCharge) }}</strong>
-                </p>
-              </div>
-
-              <div *ngIf="calculatorMode === 'amount'" class="calculator-input-panel">
-                <label for="calculatorAmount">Customer's amount</label>
-                <div class="calculator-amount-entry">
-                  <span aria-hidden="true">₹</span>
-                  <input
-                    class="form-input"
-                    id="calculatorAmount"
-                    type="number"
-                    name="calculatorAmount"
-                    min="0"
-                    step="0.01"
-                    inputmode="decimal"
-                    [(ngModel)]="calculatorAmountInput"
-                    aria-label="Amount in rupees"
-                  />
-                </div>
-                <p class="calculator-result">
-                  Exact weight to weigh
-                  <strong>{{ formatWeight(calculatorQuantityKg) }}</strong>
-                </p>
-              </div>
-
-              <p class="calculator-availability">
-                Available: {{ formatWeight(calculatorRemainingStock) }}
-              </p>
-              <p *ngIf="calculatorQuantityKg > calculatorRemainingStock" class="field-error" role="alert">
-                The entered quantity exceeds available stock.
-              </p>
-              <p *ngIf="calculatorMode === 'amount' && looseProduct.mrp <= 0" class="field-error" role="alert">
-                Enter a positive MRP per Kg before calculating by rupee amount.
-              </p>
-              <p *ngIf="calculatorError" class="field-error" role="alert">{{ calculatorError }}</p>
-              <footer class="calculator-actions">
-                <button type="button" class="secondary-button btn-secondary" (click)="closeCalculator()">Cancel</button>
-                <button type="button" class="btn-primary" [disabled]="!calculatorCanAdd" (click)="addLooseItemToCart()">
-                  Add to Bill · {{ formatCurrency(calculatorCharge) }}
-                </button>
-              </footer>
-            </section>
-          </div>
         </section>
 
         <section class="tender-module" aria-label="Cash change calculator">
@@ -391,13 +299,13 @@
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <rect x="6" y="2.5" width="12" height="19" rx="2" /><path stroke-linecap="round" d="M10 18h4" />
             </svg>
-            UPI / Online
+            UPI QR Code
           </button>
           <button type="button" class="settlement-button khata-button" [disabled]="settling || !cart.length || !discountIsValid" (click)="openKhataCheckout()">
             <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M5 3h14v18l-7-4-7 4V3Zm4 5h6m-6 4h6" />
             </svg>
-            Add to Udhar Khata
+            Add to Khata
           </button>
         </div>
         <p *ngIf="settling" class="settling-message" role="status">Updating inventory and completing bill…</p>
@@ -415,6 +323,131 @@
         </div>
       </ng-template>
     </aside>
+  </div>
+
+  <div
+    *ngIf="calculatorProduct as looseProduct"
+    class="calculator-backdrop"
+    role="presentation"
+    (click)="closeCalculator()"
+  >
+    <section
+      class="loose-calculator"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="looseCalculatorTitle"
+      (click)="$event.stopPropagation()"
+      (keydown.escape)="closeCalculator()"
+    >
+      <header class="calculator-heading">
+        <div>
+          <p class="eyebrow">Weight-to-price calculator</p>
+          <h2 id="looseCalculatorTitle">
+            Loose Item Calculator: {{ looseProduct.name }} ({{ formatCurrency(looseProduct.mrp) }}/Kg)
+          </h2>
+        </div>
+        <button type="button" class="calculator-close" aria-label="Close calculator" (click)="closeCalculator()">×</button>
+      </header>
+
+      <div class="calculator-modes" role="tablist" aria-label="Choose calculator input">
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="calculatorMode === 'weight'"
+          [class.active]="calculatorMode === 'weight'"
+          (click)="setCalculatorMode('weight')"
+        >Enter Weight</button>
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="calculatorMode === 'amount'"
+          [class.active]="calculatorMode === 'amount'"
+          (click)="setCalculatorMode('amount')"
+        >Enter Rupee Amount</button>
+      </div>
+
+      <div *ngIf="calculatorMode === 'weight'" class="calculator-input-panel">
+        <label for="calculatorWeight">Weight to sell</label>
+        <div class="calculator-weight-entry">
+          <input
+            class="form-input"
+            id="calculatorWeight"
+            type="number"
+            name="calculatorWeight"
+            min="0"
+            [step]="calculatorWeightUnit === 'g' ? 1 : 0.001"
+            inputmode="decimal"
+            [(ngModel)]="calculatorWeightInput"
+            aria-label="Weight to sell"
+          />
+          <div class="weight-units" aria-label="Weight unit">
+            <button type="button" [class.active]="calculatorWeightUnit === 'g'" [attr.aria-pressed]="calculatorWeightUnit === 'g'" (click)="setCalculatorWeightUnit('g')">g</button>
+            <button type="button" [class.active]="calculatorWeightUnit === 'kg'" [attr.aria-pressed]="calculatorWeightUnit === 'kg'" (click)="setCalculatorWeightUnit('kg')">Kg</button>
+          </div>
+        </div>
+        <div class="weight-presets" aria-label="Quick weight amounts">
+          <button type="button" (click)="setWeightPreset(100)">100g</button>
+          <button type="button" (click)="setWeightPreset(250)">250g</button>
+          <button type="button" (click)="setWeightPreset(500)">500g</button>
+          <button type="button" (click)="setWeightPreset(1000)">1 Kg</button>
+        </div>
+        <p class="calculator-result">
+          Price to charge <strong>{{ formatCurrency(calculatorCharge) }}</strong>
+        </p>
+      </div>
+
+      <div *ngIf="calculatorMode === 'amount'" class="calculator-input-panel">
+        <label for="calculatorAmount">Customer's amount</label>
+        <div class="calculator-amount-entry">
+          <span aria-hidden="true">₹</span>
+          <input
+            class="form-input"
+            id="calculatorAmount"
+            type="number"
+            name="calculatorAmount"
+            min="0"
+            step="0.01"
+            inputmode="decimal"
+            [(ngModel)]="calculatorAmountInput"
+            aria-label="Amount in rupees"
+          />
+        </div>
+        <p class="calculator-result">
+          Exact weight to weigh
+          <strong>{{ formatWeight(calculatorQuantityKg) }}</strong>
+        </p>
+      </div>
+
+      <p class="calculator-availability">
+        Available: {{ formatWeight(calculatorRemainingStock) }}
+      </p>
+      <p *ngIf="calculatorQuantityKg > calculatorRemainingStock" class="field-error" role="alert">
+        The entered quantity exceeds available stock.
+      </p>
+      <p *ngIf="calculatorMode === 'amount' && looseProduct.mrp <= 0" class="field-error" role="alert">
+        Enter a positive MRP per Kg before calculating by rupee amount.
+      </p>
+      <p *ngIf="calculatorError" class="field-error" role="alert">{{ calculatorError }}</p>
+      <footer class="calculator-actions">
+        <button type="button" class="secondary-button btn-secondary" (click)="closeCalculator()">Cancel</button>
+        <button type="button" class="btn-primary" [disabled]="!calculatorCanAdd" (click)="addLooseItemToCart()">
+          Add to Bill · {{ formatCurrency(calculatorCharge) }}
+        </button>
+      </footer>
+    </section>
+  </div>
+
+  <div
+    *ngIf="!isMobileCartOpen && cart.length"
+    class="mobile-cart-bar"
+  >
+    <div class="mobile-cart-bar-summary">
+      <span class="mobile-cart-count">{{ totalCartItemsCount }} item{{ totalCartItemsCount === 1 ? '' : 's' }}</span>
+      <strong>₹{{ netPayable | number:'1.2-2' }}</strong>
+    </div>
+    <button type="button" class="mobile-cart-open-button" (click)="isMobileCartOpen = true">
+      View Cart &amp; Pay <span aria-hidden="true">→</span>
+    </button>
   </div>
 
   <div

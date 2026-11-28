@@ -30,6 +30,8 @@ export class BillingPageComponent implements OnInit, OnDestroy {
   readonly categories: ProductCategory[] = ['Staples', 'Snacks', 'Dairy', 'Personal Care'];
   products: Product[] = [];
   cart: CartLine[] = [];
+  isMobileCartOpen = false;
+  lastAddedProductId: number | null = null;
   activeUtility: 'loose' | 'upi' | null = null;
   utilityCalculatorMode: 'weight' | 'amount' = 'weight';
   utilityItemName = '';
@@ -66,6 +68,7 @@ export class BillingPageComponent implements OnInit, OnDestroy {
   settlementError = '';
 
   private readonly subscriptions = new Subscription();
+  private productFeedbackTimeout: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private readonly inventoryService: InventoryService,
@@ -87,6 +90,16 @@ export class BillingPageComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
+    if (this.productFeedbackTimeout) {
+      clearTimeout(this.productFeedbackTimeout);
+    }
+  }
+
+  get totalCartItemsCount(): number {
+    return this.cart.reduce(
+      (total, line) => total + (line.product.isLooseItem ? 1 : line.quantity),
+      0
+    );
   }
 
   get filteredProducts(): Product[] {
@@ -234,6 +247,17 @@ export class BillingPageComponent implements OnInit, OnDestroy {
   }
 
   selectProduct(product: Product): void {
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      this.lastAddedProductId = product.id ?? null;
+      if (this.productFeedbackTimeout) {
+        clearTimeout(this.productFeedbackTimeout);
+      }
+      this.productFeedbackTimeout = setTimeout(() => {
+        this.lastAddedProductId = null;
+        this.productFeedbackTimeout = null;
+      }, 400);
+    }
+
     if (product.isLooseItem) {
       this.calculatorProduct = product;
       this.calculatorMode = 'weight';
@@ -360,6 +384,7 @@ export class BillingPageComponent implements OnInit, OnDestroy {
       return;
     }
     this.cart = [];
+    this.isMobileCartOpen = false;
     this.customDiscount = 0;
     this.cashReceived = null;
     this.customerName = '';
@@ -440,6 +465,7 @@ export class BillingPageComponent implements OnInit, OnDestroy {
             : product;
         });
         this.cart = [];
+        this.isMobileCartOpen = false;
         this.customDiscount = 0;
         this.cashReceived = null;
         this.settling = false;
@@ -541,6 +567,7 @@ export class BillingPageComponent implements OnInit, OnDestroy {
             : product;
         });
         this.cart = [];
+        this.isMobileCartOpen = false;
         this.customDiscount = 0;
         this.cashReceived = null;
         this.customerName = '';

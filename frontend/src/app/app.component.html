@@ -17,6 +17,19 @@
     <span>{{ isDarkMode ? 'Light mode' : 'Dark mode' }}</span>
   </button>
 </header>
+<section *ngIf="showInstallBanner" class="install-app-banner" aria-label="Install app">
+  <div>
+    <strong>Use NAVEEN KIRANA BAZAR like an app</strong>
+    <span>Install it on this device for a full-screen experience.</span>
+  </div>
+  <button type="button" class="install-app-button" (click)="installApp()" [disabled]="installingApp">
+    {{ installingApp ? 'Opening…' : 'Install Mobile App' }}
+  </button>
+  <button type="button" class="dismiss-install-button" (click)="dismissInstallBanner()" aria-label="Dismiss install banner">
+    ×
+  </button>
+</section>
+<p *ngIf="installError" class="install-error" role="alert">{{ installError }}</p>
 <div *ngIf="!isOnline" class="offline-status-banner" role="status">
   Offline Mode Active — Working from local device storage. {{ pendingSyncCount }} pending bills will auto-sync when internet returns.
 </div>

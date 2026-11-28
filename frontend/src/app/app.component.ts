@@ -1,9 +1,17 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterOutlet } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { OfflineSyncService } from './services/offline-sync.service';
+
+interface InstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{
+    outcome: 'accepted' | 'dismissed';
+    platform: string;
+  }>;
+}
 
 @Component({
   selector: 'app-root',
@@ -20,6 +28,12 @@ export class AppComponent implements OnInit, OnDestroy {
   pendingSyncCount = 0;
   syncError: string | null = null;
   syncMessage: string | null = null;
+  installError: string | null = null;
+  installBannerDismissed = false;
+  installingApp = false;
+  private deferredPrompt: InstallPromptEvent | null = null;
+  private isInstalled = window.matchMedia('(display-mode: standalone)').matches
+    || (navigator as Navigator & { standalone?: boolean }).standalone === true;
 
   constructor(private readonly offlineSync: OfflineSyncService) {
     this.applyTheme();
@@ -45,6 +59,54 @@ export class AppComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
+  }
+
+  get showInstallBanner(): boolean {
+    return this.deferredPrompt !== null && !this.isInstalled && !this.installBannerDismissed;
+  }
+
+  @HostListener('window:beforeinstallprompt', ['$event'])
+  captureInstallPrompt(event: Event): void {
+    event.preventDefault();
+    this.deferredPrompt = event as InstallPromptEvent;
+    this.installBannerDismissed = false;
+    this.installError = null;
+  }
+
+  @HostListener('window:appinstalled')
+  onAppInstalled(): void {
+    this.isInstalled = true;
+    this.deferredPrompt = null;
+    this.installError = null;
+  }
+
+  async installApp(): Promise<void> {
+    const prompt = this.deferredPrompt;
+    if (!prompt || this.installingApp) {
+      return;
+    }
+
+    this.installingApp = true;
+    this.installError = null;
+    try {
+      await prompt.prompt();
+      const choice = await prompt.userChoice;
+      this.deferredPrompt = null;
+      if (choice.outcome === 'accepted') {
+        this.isInstalled = true;
+      }
+    } catch (error: unknown) {
+      this.installError = error instanceof Error
+        ? error.message
+        : 'The app installation prompt could not be opened.';
+      this.deferredPrompt = null;
+    } finally {
+      this.installingApp = false;
+    }
+  }
+
+  dismissInstallBanner(): void {
+    this.installBannerDismissed = true;
   }
 
   retrySync(): void {

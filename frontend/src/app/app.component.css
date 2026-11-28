@@ -51,6 +51,77 @@
   height: 1rem;
 }
 
+.install-app-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0.65rem clamp(1rem, 3vw, 2rem);
+  border: 1px solid #a7f3d0;
+  border-radius: 0.9rem;
+  background: linear-gradient(110deg, #ecfdf5, #f0fdfa);
+  padding: 0.75rem 0.85rem 0.75rem 1rem;
+  color: #064e3b;
+  box-shadow: 0 4px 14px rgb(5 150 105 / 8%);
+}
+
+.install-app-banner > div {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.install-app-banner strong {
+  font-size: 0.85rem;
+}
+
+.install-app-banner span {
+  color: #047857;
+  font-size: 0.75rem;
+}
+
+.install-app-button {
+  flex: 0 0 auto;
+  min-height: 2.4rem;
+  border: 0;
+  border-radius: 0.65rem;
+  background: #059669;
+  padding: 0.5rem 0.8rem;
+  color: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+
+.install-app-button:hover:not(:disabled) {
+  background: #047857;
+  transform: translateY(-1px);
+}
+
+.install-app-button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.dismiss-install-button {
+  align-self: flex-start;
+  border: 0;
+  background: transparent;
+  padding: 0 0.1rem;
+  color: #047857;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.install-error {
+  margin: 0.4rem clamp(1rem, 3vw, 2rem);
+  color: #b91c1c;
+  font-size: 0.82rem;
+}
+
 .offline-status-banner,
 .sync-status-banner,
 .sync-error-banner,
@@ -102,6 +173,21 @@
   opacity: 0.55;
 }
 
+@media (max-width: 540px) {
+  .install-app-banner {
+    flex-wrap: wrap;
+    gap: 0.55rem;
+  }
+
+  .install-app-banner > div {
+    flex: 1 1 calc(100% - 1.5rem);
+  }
+
+  .install-app-button {
+    margin-left: auto;
+  }
+}
+
 :host-context(html.dark) .app-global-header {
   border-color: #1f2937;
   background: #111827;
@@ -137,4 +223,15 @@
   border-color: #7f1d1d;
   background: #450a0a;
   color: #fecaca;
+}
+
+:host-context(html.dark) .install-app-banner {
+  border-color: #065f46;
+  background: linear-gradient(110deg, #022c22, #042f2e);
+  color: #d1fae5;
+}
+
+:host-context(html.dark) .install-app-banner span,
+:host-context(html.dark) .dismiss-install-button {
+  color: #6ee7b7;
 }

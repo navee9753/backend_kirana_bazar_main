@@ -30,6 +30,11 @@
                 "input": "src/assets",
                 "output": "/assets"
               },
+              {
+                "glob": "icon-*.png",
+                "input": "src/assets/icons",
+                "output": "/icons"
+              },
               "src/manifest.webmanifest"
             ],
             "styles": [

@@ -141,6 +141,13 @@
   text-align: center;
 }
 
+.developer-credit {
+  margin: 24px 0 0;
+  color: var(--slate-500);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
 @keyframes login-spin {
   to {
     transform: rotate(360deg);

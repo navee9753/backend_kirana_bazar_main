@@ -24,6 +24,9 @@
       <div class="viewfinder">
         <zxing-scanner
           [enable]="scannerEnabled"
+          [formats]="allowedFormats"
+          [tryHarder]="true"
+          [videoConstraints]="cameraConstraints"
           (scanSuccess)="onScanSuccess($event)"
           (camerasFound)="onCamerasFound($event)"
           (permissionResponse)="onPermissionResponse($event)"

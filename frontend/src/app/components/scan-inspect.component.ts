@@ -2,8 +2,9 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { BarcodeFormat } from '@zxing/library';
 import { ZXingScannerModule } from '@zxing/ngx-scanner';
-import { Observable, Subscription, of } from 'rxjs';
+import { Subscription, of } from 'rxjs';
 import { catchError, switchMap } from 'rxjs/operators';
 
 import { InventoryService, Product } from '../services/inventory.service';
@@ -55,6 +56,18 @@ export class ScanInspectComponent implements OnInit, OnDestroy {
   quickAddError = '';
   quickAddSaving = false;
   savedToast = false;
+  readonly allowedFormats = [
+    BarcodeFormat.EAN_13,
+    BarcodeFormat.EAN_8,
+    BarcodeFormat.UPC_A,
+    BarcodeFormat.UPC_E,
+    BarcodeFormat.CODE_128,
+    BarcodeFormat.CODE_39,
+    BarcodeFormat.QR_CODE
+  ];
+  readonly cameraConstraints: MediaTrackConstraints = {
+    facingMode: { ideal: 'environment' }
+  };
   readonly categories = [
     'Staples',
     'Snacks',

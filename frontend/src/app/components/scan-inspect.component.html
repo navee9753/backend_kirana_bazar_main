@@ -1,9 +1,9 @@
 <main class="scan-page">
   <header class="scan-page-header">
     <div>
-      <p class="scan-eyebrow">Inventory tools</p>
-      <h1 class="page-title">Scan &amp; inspect</h1>
-      <p class="scan-subtitle page-subtitle">Point your camera at a product barcode to check live stock and value.</p>
+      <p class="scan-eyebrow">NAVEEN KIRANA BAZAR · INVENTORY</p>
+      <h1 class="page-title">Rapid barcode scanner</h1>
+      <p class="scan-subtitle page-subtitle">Scan products, check stock, and add new items as you go.</p>
     </div>
     <span class="live-pill"><span></span> Live inventory</span>
   </header>
@@ -50,6 +50,130 @@
       </div>
     </div>
 
+    <form
+      *ngIf="quickAddProduct as productDraft"
+      class="quick-add-card"
+      (ngSubmit)="saveAndScanNext()"
+      aria-label="Quickly add scanned product"
+    >
+      <div class="quick-add-heading">
+        <div>
+          <p class="quick-add-eyebrow">New product · NAVEEN KIRANA BAZAR</p>
+          <h2>Add scanned item</h2>
+        </div>
+        <span class="barcode-badge">{{ productDraft.barcode }}</span>
+      </div>
+
+      <p *ngIf="isLookingUpBarcode" class="lookup-status" role="status">
+        Looking up product details…
+      </p>
+      <p *ngIf="barcodeDetailsFetched" class="lookup-status lookup-success" role="status">
+        Details auto-fetched from barcode database!
+      </p>
+
+      <div class="quick-add-text-fields">
+        <label class="quick-add-field" for="quick-product-name">
+          <span>Product Name</span>
+          <input
+            #productNameInput
+            class="form-input"
+            id="quick-product-name"
+            type="text"
+            name="quickProductName"
+            [(ngModel)]="productDraft.name"
+            placeholder="e.g. Maggi Masala 70g"
+            autocomplete="off"
+            required
+          />
+        </label>
+        <label class="quick-add-field" for="quick-product-brand">
+          <span>Brand</span>
+          <input
+            class="form-input"
+            id="quick-product-brand"
+            type="text"
+            name="quickProductBrand"
+            [(ngModel)]="productDraft.brand"
+            placeholder="Brand name"
+            autocomplete="off"
+          />
+        </label>
+        <label class="quick-add-field" for="quick-product-category">
+          <span>Category</span>
+          <select
+            class="form-input"
+            id="quick-product-category"
+            name="quickProductCategory"
+            [(ngModel)]="productDraft.category"
+          >
+            <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="quick-add-numbers">
+        <label class="quick-add-field" for="quick-product-stock">
+          <span>Stock Qty</span>
+          <input
+            #stockQtyInput
+            class="form-input numeric-input"
+            id="quick-product-stock"
+            type="number"
+            inputmode="decimal"
+            name="quickProductStock"
+            [(ngModel)]="productDraft.currentStock"
+            placeholder="0"
+            min="0"
+            step="any"
+            required
+          />
+        </label>
+        <label class="quick-add-field" for="quick-product-buy-price">
+          <span>Buy Price (₹)</span>
+          <input
+            class="form-input numeric-input"
+            id="quick-product-buy-price"
+            type="number"
+            inputmode="decimal"
+            name="quickProductPurchasePrice"
+            [(ngModel)]="productDraft.purchasePrice"
+            placeholder="0.00"
+            min="0"
+            step="any"
+            required
+          />
+        </label>
+        <label class="quick-add-field" for="quick-product-mrp">
+          <span>MRP (₹)</span>
+          <input
+            class="form-input numeric-input"
+            id="quick-product-mrp"
+            type="number"
+            inputmode="decimal"
+            name="quickProductMrp"
+            [(ngModel)]="productDraft.mrp"
+            placeholder="0.00"
+            min="0"
+            step="any"
+            required
+          />
+        </label>
+      </div>
+
+      <p *ngIf="quickAddError" class="quick-add-error" role="alert">{{ quickAddError }}</p>
+
+      <div class="quick-add-actions">
+        <button type="submit" class="save-next-button" [disabled]="quickAddSaving || isLookingUpBarcode">
+          {{ quickAddSaving ? 'Saving…' : 'Save & Scan Next' }}
+        </button>
+        <button type="button" class="cancel-scan-button" [disabled]="quickAddSaving" (click)="resumeScanning()">
+          Cancel / Resume Scan
+        </button>
+      </div>
+    </form>
+
+    <p *ngIf="savedToast" class="saved-toast" role="status">Saved!</p>
+
     <p *ngIf="productsLoading" class="loading-note">Loading inventory…</p>
     <p *ngIf="productsError" class="feedback-message error" role="alert">{{ productsError }}</p>
 
@@ -69,7 +193,7 @@
       </div>
     </form>
 
-    <section *ngIf="scannedBarcode" class="scan-status" aria-live="polite">
+    <section *ngIf="scannedBarcode && matchedProduct" class="scan-status" aria-live="polite">
       <div class="scanned-code">
         <span>Scanned barcode</span>
         <strong>{{ scannedBarcode }}</strong>
@@ -110,27 +234,6 @@
           <strong>₹{{ shelfValue | number:'1.2-2':'en-IN' }}</strong>
         </div>
 
-        <button type="button" class="scan-again-button btn-secondary" (click)="resumeScanning()">Scan another product</button>
-      </article>
-
-      <article *ngIf="!matchedProduct" class="not-found-result">
-        <div class="not-found-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="9" />
-            <path stroke-linecap="round" d="M9.6 9a2.5 2.5 0 1 1 4.5 1.5c-1.1 1-2.1 1.4-2.1 3m0 3h.01" />
-          </svg>
-        </div>
-        <div class="not-found-copy">
-          <strong>Product not found</strong>
-          <span>This barcode is not linked to an item in your inventory.</span>
-        </div>
-        <button type="button" class="add-barcode-button btn-secondary" (click)="notifyAddBarcode()">
-          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" d="M12 5v14m-7-7h14" />
-          </svg>
-          Add New Barcode to Product
-        </button>
-        <p *ngIf="barcodeNotice" class="barcode-notice" role="status">{{ barcodeNotice }}</p>
         <button type="button" class="scan-again-button btn-secondary" (click)="resumeScanning()">Scan another product</button>
       </article>
     </section>

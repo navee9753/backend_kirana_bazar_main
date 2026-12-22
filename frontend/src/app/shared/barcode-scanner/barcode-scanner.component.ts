@@ -161,6 +161,7 @@ export class BarcodeScannerComponent implements AfterViewInit, OnChanges, OnDest
       BarcodeFormat.CODE_39,
       BarcodeFormat.QR_CODE
     ]);
+    hints.set(DecodeHintType.TRY_HARDER, true);
     return hints;
   }
 

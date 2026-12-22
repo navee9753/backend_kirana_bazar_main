@@ -6,8 +6,6 @@
         https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
 
     <changeSet id="v1.9-product-barcode-unique-index" author="copilot">
-        <createIndex tableName="products" indexName="uk_products_barcode" unique="true" where="barcode IS NOT NULL">
-            <column name="barcode"/>
-        </createIndex>
+        <sql>CREATE UNIQUE INDEX uk_products_barcode ON products (barcode) WHERE barcode IS NOT NULL</sql>
     </changeSet>
 </databaseChangeLog>

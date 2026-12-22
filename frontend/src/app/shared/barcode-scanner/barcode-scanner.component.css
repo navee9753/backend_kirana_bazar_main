@@ -35,9 +35,15 @@
 
 .scanner-frame {
   position: absolute;
-  inset: 22% 12%;
+  inset: 30% 10%;
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 22%);
+  transition: background-color 100ms ease, border-color 100ms ease;
+}
+
+.scanner-frame.scan-flash {
+  border-color: #a3e635;
+  background: rgb(163 230 53 / 18%);
 }
 
 .scanner-corner {
@@ -77,9 +83,17 @@
 }
 
 .scanner-toggle,
+.try-again-button,
+.scanner-option-button,
 .manual-scan button {
   min-height: 44px;
   flex: 0 0 auto;
+}
+
+.scanner-hint {
+  margin: -3px 0 0;
+  color: #52635c;
+  font-size: 0.83rem;
 }
 
 .manual-scan {
@@ -97,6 +111,57 @@
   margin: 0;
   color: #b42318;
   font-size: 0.86rem;
+}
+
+.zoom-control {
+  display: grid;
+  min-width: min(100%, 180px);
+  gap: 4px;
+  color: #43544d;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.zoom-control input {
+  width: 100%;
+  accent-color: #23865b;
+}
+
+.scanner-debug {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 10px;
+  color: #475569;
+  font-size: 0.78rem;
+}
+
+.scanner-debug summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.scanner-debug dl {
+  display: grid;
+  gap: 5px;
+  margin: 10px 0 0;
+}
+
+.scanner-debug dl > div {
+  display: grid;
+  grid-template-columns: minmax(100px, 0.35fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.scanner-debug dt {
+  color: #64748b;
+}
+
+.scanner-debug dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #1e293b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .visually-hidden {
@@ -121,5 +186,9 @@
 
   .scanner-toggle {
     width: 100%;
+  }
+
+  .manual-scan {
+    flex-basis: 100%;
   }
 }

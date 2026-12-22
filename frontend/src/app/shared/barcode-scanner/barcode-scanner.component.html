@@ -1,7 +1,7 @@
 <section class="scanner-panel" aria-label="Barcode scanner">
   <div class="scanner-video-frame">
     <video #videoElement class="scanner-video" autoplay muted playsinline></video>
-    <div *ngIf="scannerActive" class="scanner-frame" aria-hidden="true">
+    <div *ngIf="scannerActive" class="scanner-frame" [class.scan-flash]="scanFlash()" aria-hidden="true">
       <span class="scanner-corner top-left"></span>
       <span class="scanner-corner top-right"></span>
       <span class="scanner-corner bottom-left"></span>
@@ -10,6 +10,7 @@
     </div>
     <p *ngIf="!scannerActive" class="scanner-idle">Camera preview</p>
   </div>
+  <p class="scanner-hint">Hold the barcode flat, 15 to 20 cm away, in good light.</p>
 
   <div class="scanner-controls">
     <p *ngIf="scannerError" class="scanner-error" role="alert">{{ scannerError }}</p>
@@ -20,6 +21,19 @@
       [attr.aria-label]="scannerActive ? 'Stop camera scanner' : 'Start camera scanner'"
       (click)="toggleCamera()"
     >{{ scannerActive ? 'Stop camera' : (scannerStarting ? 'Starting camera…' : 'Start camera') }}</button>
+    <button *ngIf="scannerError" type="button" class="try-again-button btn-secondary" [disabled]="paused || scannerStarting" (click)="retryCamera()">Try again</button>
+    <button
+      *ngIf="torchAvailable"
+      type="button"
+      class="scanner-option-button btn-secondary"
+      [attr.aria-pressed]="torchEnabled"
+      [attr.aria-label]="torchEnabled ? 'Turn flashlight off' : 'Turn flashlight on'"
+      (click)="toggleTorch()"
+    >{{ torchEnabled ? 'Flashlight on' : 'Flashlight off' }}</button>
+    <label *ngIf="zoomAvailable" class="zoom-control">
+      <span>Zoom {{ zoom | number:'1.0-1' }}×</span>
+      <input type="range" aria-label="Camera zoom" [min]="zoomMin" [max]="zoomMax" step="0.1" [ngModel]="zoom" (ngModelChange)="applyZoom($event)" />
+    </label>
     <form class="manual-scan" (ngSubmit)="submitManualBarcode()">
       <label class="visually-hidden" for="manual-scan-barcode">Type barcode</label>
       <input
@@ -30,8 +44,21 @@
         placeholder="Type barcode"
         autocomplete="off"
         (keydown.enter)="submitManualBarcode($event)"
+        (keydown)="$event.stopPropagation()"
       />
       <button type="submit" class="btn-secondary" [disabled]="!manualBarcode.trim()" aria-label="Submit typed barcode">Use code</button>
     </form>
   </div>
+
+  <details class="scanner-debug">
+    <summary>Debug</summary>
+    <dl>
+      <div><dt>Resolution</dt><dd>{{ resolution() }}</dd></div>
+      <div><dt>Detector</dt><dd>{{ detectorUsed() }}</dd></div>
+      <div><dt>Last raw value</dt><dd>{{ lastRawValue() }}</dd></div>
+      <div><dt>Last format</dt><dd>{{ lastFormat() }}</dd></div>
+      <div><dt>Scans per second</dt><dd>{{ scansPerSecond() }}</dd></div>
+      <div><dt>Last error</dt><dd>{{ lastError() }}</dd></div>
+    </dl>
+  </details>
 </section>

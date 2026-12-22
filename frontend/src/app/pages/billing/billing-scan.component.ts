@@ -1,11 +1,12 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnDestroy } from '@angular/core';
+import { Component, HostListener, OnDestroy, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 
 import { BarcodeScannerComponent } from '../../shared/barcode-scanner/barcode-scanner.component';
+import { HardwareBarcodeBuffer } from '../../shared/barcode-scanner/barcode-scanner.logic';
 import { BillingCartItem, BillingCartService } from '../../services/billing-cart.service';
 import { BarcodeProduct, InventoryService, Product } from '../../services/inventory.service';
 
@@ -19,6 +20,7 @@ type ScanToastAction = 'link' | 'add-anyway' | null;
   styleUrls: ['./billing-scan.component.css']
 })
 export class BillingScanPageComponent implements OnDestroy {
+  @ViewChild(BarcodeScannerComponent) private scanner?: BarcodeScannerComponent;
   products: Product[] = [];
   productSearch = '';
   productsLoading = false;
@@ -32,6 +34,7 @@ export class BillingScanPageComponent implements OnDestroy {
 
   private readonly lookupInFlight = new Set<string>();
   private readonly subscriptions = new Subscription();
+  private readonly hardwareBarcodeBuffer = new HardwareBarcodeBuffer();
 
   constructor(
     readonly cart: BillingCartService,
@@ -41,6 +44,33 @@ export class BillingScanPageComponent implements OnDestroy {
 
   ngOnDestroy(): void {
     this.subscriptions.unsubscribe();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onDocumentKeydown(event: KeyboardEvent): void {
+    const target = event.target;
+    const isTextField = target instanceof HTMLInputElement
+      || target instanceof HTMLTextAreaElement
+      || (target instanceof HTMLElement && target.isContentEditable);
+    const scannerManualInput = target instanceof HTMLInputElement && target.id === 'manual-scan-barcode';
+    if (isTextField && !scannerManualInput) {
+      this.hardwareBarcodeBuffer.reset();
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      return;
+    }
+    if (event.key === 'Enter') {
+      const barcode = this.hardwareBarcodeBuffer.push('Enter', event.timeStamp);
+      if (barcode) {
+        event.preventDefault();
+        this.scanner?.acceptExternalBarcode(barcode);
+      }
+      return;
+    }
+    if (event.key.length === 1) {
+      this.hardwareBarcodeBuffer.push(event.key, event.timeStamp);
+    }
   }
 
   onBarcodeScanned(barcode: string): void {

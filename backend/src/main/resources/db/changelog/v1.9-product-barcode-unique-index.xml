@@ -6,6 +6,18 @@
         https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
 
     <changeSet id="v1.9-product-barcode-unique-index" author="copilot">
+        <sql>UPDATE products SET barcode = NULLIF(BTRIM(barcode), '') WHERE barcode IS NOT NULL</sql>
+        <sql>
+            WITH ranked_barcodes AS (
+                SELECT id, ROW_NUMBER() OVER (PARTITION BY barcode ORDER BY id) AS barcode_rank
+                FROM products
+                WHERE barcode IS NOT NULL
+            )
+            UPDATE products AS product
+            SET barcode = NULL
+            FROM ranked_barcodes AS ranked
+            WHERE product.id = ranked.id AND ranked.barcode_rank &gt; 1
+        </sql>
         <sql>CREATE UNIQUE INDEX uk_products_barcode ON products (barcode) WHERE barcode IS NOT NULL</sql>
     </changeSet>
 </databaseChangeLog>

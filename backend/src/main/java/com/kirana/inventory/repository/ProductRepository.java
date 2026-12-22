@@ -20,4 +20,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Product p WHERE p.id = :id")
     Optional<Product> findByIdForUpdate(@Param("id") Long id);
+
+    Optional<Product> findByBarcode(String barcode);
+
+    Optional<Product> findByBarcodeAndIdNot(String barcode, Long id);
 }

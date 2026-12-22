@@ -1,0 +1,37 @@
+<section class="scanner-panel" aria-label="Barcode scanner">
+  <div class="scanner-video-frame">
+    <video #videoElement class="scanner-video" autoplay muted playsinline></video>
+    <div *ngIf="scannerActive" class="scanner-frame" aria-hidden="true">
+      <span class="scanner-corner top-left"></span>
+      <span class="scanner-corner top-right"></span>
+      <span class="scanner-corner bottom-left"></span>
+      <span class="scanner-corner bottom-right"></span>
+      <span class="scanner-line"></span>
+    </div>
+    <p *ngIf="!scannerActive" class="scanner-idle">Camera preview</p>
+  </div>
+
+  <div class="scanner-controls">
+    <p *ngIf="scannerError" class="scanner-error" role="alert">{{ scannerError }}</p>
+    <button
+      type="button"
+      class="scanner-toggle btn-primary"
+      [disabled]="paused || scannerStarting"
+      [attr.aria-label]="scannerActive ? 'Stop camera scanner' : 'Start camera scanner'"
+      (click)="toggleCamera()"
+    >{{ scannerActive ? 'Stop camera' : (scannerStarting ? 'Starting camera…' : 'Start camera') }}</button>
+    <form class="manual-scan" (ngSubmit)="submitManualBarcode()">
+      <label class="visually-hidden" for="manual-scan-barcode">Type barcode</label>
+      <input
+        class="form-input"
+        id="manual-scan-barcode"
+        name="manualScanBarcode"
+        [(ngModel)]="manualBarcode"
+        placeholder="Type barcode"
+        autocomplete="off"
+        (keydown.enter)="submitManualBarcode($event)"
+      />
+      <button type="submit" class="btn-secondary" [disabled]="!manualBarcode.trim()" aria-label="Submit typed barcode">Use code</button>
+    </form>
+  </div>
+</section>

@@ -454,6 +454,31 @@
   font-size: 0.72rem !important;
 }
 
+.code-cell span,
+.code-cell small {
+  display: block;
+}
+
+.code-cell small {
+  margin-top: 3px;
+  color: #94a3b8;
+  font-family: inherit;
+  font-size: 0.65rem;
+}
+
+.barcode-remove-action {
+  min-height: 34px;
+  border: 1px solid #fecdd3;
+  border-radius: 8px;
+  background: #fff;
+  padding: 5px 8px;
+  color: #be123c;
+  font: inherit;
+  font-size: 0.7rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
 .stock-control {
   display: inline-flex;
   min-height: 32px;
@@ -784,6 +809,40 @@
 
 .field-wide {
   grid-column: 1 / -1;
+}
+
+.barcode-field > label {
+  color: #475569;
+}
+
+.barcode-entry-row,
+.barcode-save-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.barcode-entry-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.barcode-save-row {
+  justify-content: flex-end;
+}
+
+.barcode-scanner-panel {
+  grid-column: 1 / -1;
+  border-top: 1px solid #e2e8f0;
+  padding-top: 12px;
+}
+
+.mobile-barcode {
+  overflow-wrap: anywhere;
+  margin: 9px 0 0;
+  color: #64748b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.72rem;
 }
 
 .currency-input {

@@ -120,7 +120,7 @@
             <th scope="col">Category</th>
             <th scope="col">Barcode / SKU</th>
             <th scope="col">Current Stock</th>
-            <th scope="col">Buying Price</th>
+            <th *ngIf="canViewPurchasePrice" scope="col">Buying Price</th>
             <th scope="col">MRP</th>
             <th scope="col">Status</th>
             <th scope="col" class="actions-heading">Actions</th>
@@ -138,7 +138,10 @@
               </div>
             </td>
             <td><span class="category-tag">{{ item.category || 'Uncategorized' }}</span></td>
-            <td class="code-cell">{{ item.barcode || item.sku || '—' }}</td>
+            <td class="code-cell">
+              <span>{{ item.barcode || 'No barcode' }}</span>
+              <small>SKU {{ item.sku || '—' }}</small>
+            </td>
             <td>
               <div class="stock-control" [attr.aria-label]="'Stock for ' + item.name">
                 <button
@@ -168,7 +171,7 @@
                 </button>
               </div>
             </td>
-            <td>{{ item.purchase | currency:'INR':'symbol':'1.2-2':'en-IN' }}</td>
+            <td *ngIf="canViewPurchasePrice">{{ item.purchase | currency:'INR':'symbol':'1.2-2':'en-IN' }}</td>
             <td class="mrp-cell">{{ item.mrp | currency:'INR':'symbol':'1.2-2':'en-IN' }}</td>
             <td>
               <span class="status-badge" [ngClass]="{
@@ -182,6 +185,12 @@
             </td>
             <td>
               <div class="row-actions">
+                <button type="button" class="icon-button" [attr.aria-label]="'Scan barcode for ' + item.name" (click)="scanBarcode(item)">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M7 9v6m3-6v6m3-6v6m3-6v6" />
+                  </svg>
+                </button>
+                <button *ngIf="item.barcode" type="button" class="barcode-remove-action" [attr.aria-label]="'Remove barcode from ' + item.name" (click)="removeBarcode(item)">Remove</button>
                 <button type="button" class="icon-button" [attr.aria-label]="'Edit ' + item.name" (click)="editItem(item)">
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m15 5 4 4M4 20l4-.8L19 8a2.8 2.8 0 0 0-4-4L4 15l-.8 5Z" />
@@ -202,7 +211,7 @@
             </td>
           </tr>
           <tr *ngIf="!filteredInventory.length">
-            <td colspan="8">
+            <td [attr.colspan]="canViewPurchasePrice ? 8 : 7">
               <div class="empty-state">
                 <span class="empty-icon">
                   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -239,7 +248,7 @@
       <div class="mobile-item-bottom">
         <div class="mobile-item-prices">
           <span>MRP <strong>{{ item.mrp | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong></span>
-          <span>Buy <strong>{{ item.purchase | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong></span>
+          <span *ngIf="canViewPurchasePrice">Buy <strong>{{ item.purchase | currency:'INR':'symbol':'1.2-2':'en-IN' }}</strong></span>
         </div>
         <div class="mobile-item-controls">
           <div class="stock-control" [attr.aria-label]="'Stock for ' + item.name">
@@ -256,7 +265,13 @@
           </button>
         </div>
       </div>
+      <p class="mobile-barcode">Barcode: {{ item.barcode || 'Not set' }}</p>
       <footer class="mobile-item-actions">
+        <button type="button" class="mobile-action" [attr.aria-label]="'Scan barcode for ' + item.name" (click)="scanBarcode(item)">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 8V5a1 1 0 0 1 1-1h3m8 0h3a1 1 0 0 1 1 1v3m0 8v3a1 1 0 0 1-1 1h-3m-8 0H5a1 1 0 0 1-1-1v-3M7 9v6m3-6v6m3-6v6m3-6v6" /></svg>
+          Scan
+        </button>
+        <button *ngIf="item.barcode" type="button" class="mobile-action danger-text" [attr.aria-label]="'Remove barcode from ' + item.name" (click)="removeBarcode(item)">Remove barcode</button>
         <button type="button" class="mobile-action danger-text" [disabled]="deletingId === item.id" (click)="deleteItem(item)">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16m-10 4v6m4-6v6M6 7l1 14h10l1-14M9 7V4h6v3" /></svg>
           Delete
@@ -309,10 +324,24 @@
             <option *ngFor="let category of categories" [value]="category">{{ category }}</option>
           </select>
         </label>
-        <label class="form-field field-wide">
-          <span>Barcode / SKU</span>
-          <input class="form-input" type="text" name="barcode" [(ngModel)]="form.barcode" placeholder="Scan or enter barcode" maxlength="64" autocomplete="off" />
-        </label>
+        <div class="form-field field-wide barcode-field">
+          <label for="product-barcode"><span>Barcode</span></label>
+          <div class="barcode-entry-row">
+            <input class="form-input" id="product-barcode" type="text" name="barcode" [(ngModel)]="form.barcode" (ngModelChange)="barcodeSaveVisible = editingId != null" placeholder="Scan or enter barcode" maxlength="64" autocomplete="off" />
+            <button *ngIf="editingId != null" type="button" class="button button-outline btn-secondary" [disabled]="barcodeSaving" (click)="barcodeScannerOpen = !barcodeScannerOpen" aria-label="Scan product barcode">
+              {{ barcodeScannerOpen ? 'Close scanner' : 'Scan' }}
+            </button>
+          </div>
+          <div *ngIf="barcodeSaveVisible && editingId != null" class="barcode-save-row">
+            <button type="button" class="button btn-primary" [disabled]="barcodeSaving || !form.barcode.trim()" (click)="saveBarcode()">
+              {{ barcodeSaving ? 'Saving…' : 'Save barcode' }}
+            </button>
+          </div>
+          <div *ngIf="barcodeScannerOpen" class="barcode-scanner-panel">
+            <app-barcode-scanner [continuous]="false" [paused]="false" (scanned)="onBarcodeScanned($event)"></app-barcode-scanner>
+          </div>
+          <p *ngIf="barcodeMessage" class="notice notice-success form-notice" role="status">{{ barcodeMessage }}</p>
+        </div>
         <label class="form-field">
           <span>Current stock</span>
           <input class="form-input" type="number" name="currentStock" [(ngModel)]="form.currentStock" min="0" step="0.001" inputmode="decimal" />
@@ -321,7 +350,7 @@
           <span>Low-stock threshold</span>
           <input class="form-input" type="number" name="minStockAlert" [(ngModel)]="form.minStockAlert" min="0" step="0.001" inputmode="decimal" />
         </label>
-        <label class="form-field">
+        <label *ngIf="canViewPurchasePrice" class="form-field">
           <span>Buying price</span>
           <span class="currency-input"><b>₹</b><input class="form-input" type="number" name="purchasePrice" [(ngModel)]="form.purchasePrice" min="0" step="0.01" inputmode="decimal" /></span>
         </label>

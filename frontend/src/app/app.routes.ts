@@ -6,6 +6,7 @@ import { InventoryPageComponent } from './pages/inventory/inventory.component';
 import { ProductFormPageComponent } from './pages/inventory/product-form.component';
 import { KhataPageComponent } from './pages/khata/khata.component';
 import { BillingPageComponent } from './pages/billing/billing.component';
+import { BillingScanPageComponent } from './pages/billing/billing-scan.component';
 import { SettingsPageComponent } from './pages/settings/settings.component';
 import { SuppliersPageComponent } from './pages/suppliers/suppliers.component';
 import { ScanInspectComponent } from './components/scan-inspect.component';
@@ -24,6 +25,7 @@ export const routes: Routes = [
       { path: 'scan-inspect', component: ScanInspectComponent },
       { path: 'inventory/new', component: ProductFormPageComponent },
       { path: 'khata', component: KhataPageComponent },
+      { path: 'billing/scan', component: BillingScanPageComponent },
       { path: 'billing', component: BillingPageComponent },
       { path: 'suppliers', component: SuppliersPageComponent },
       { path: 'settings', component: SettingsPageComponent }

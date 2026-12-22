@@ -14,6 +14,7 @@ export class ShellComponent {
     { label: 'Dashboard', path: '/dashboard', icon: '▣' },
     { label: 'Inventory', path: '/inventory', icon: '▤' },
     { label: 'Scan', path: '/scan-inspect', icon: '⌗' },
+    { label: 'Scan & Bill', path: '/billing/scan', icon: '▥' },
     { label: 'Khata', path: '/khata', icon: '◫' },
     { label: 'Billing', path: '/billing', icon: '◌' },
     { label: 'Suppliers', path: '/suppliers', icon: '◍' },

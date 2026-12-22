@@ -1,0 +1,91 @@
+<main class="page-shell billing-scan-page">
+  <header class="page-head scan-bill-heading">
+    <div>
+      <p class="eyebrow">Point of sale</p>
+      <h1 class="page-title">Scan &amp; Bill</h1>
+      <p class="page-subtitle">Scan each product to build the current basket.</p>
+    </div>
+    <a class="secondary-button btn-secondary" routerLink="/billing">Open checkout</a>
+  </header>
+
+  <section class="panel app-card scan-camera-panel" aria-labelledby="scanCameraTitle">
+    <div class="scan-panel-heading">
+      <div>
+        <h2 id="scanCameraTitle">Product scanner</h2>
+        <p>Camera scans and USB or Bluetooth barcode readers are supported.</p>
+      </div>
+      <span class="scan-mode-indicator"><span></span> Continuous</span>
+    </div>
+    <app-barcode-scanner [continuous]="true" [paused]="false" (scanned)="onBarcodeScanned($event)"></app-barcode-scanner>
+  </section>
+
+  <div *ngIf="toastMessage" class="scan-toast" [class.toast-success]="toastTone === 'success'" [class.toast-warning]="toastTone === 'warning'" [class.toast-error]="toastTone === 'error'" role="status" aria-live="polite">
+    <span>{{ toastMessage }}</span>
+    <button *ngIf="toastAction === 'link'" type="button" class="toast-action" (click)="openProductPicker()">Link to a product</button>
+    <button *ngIf="toastAction === 'add-anyway'" type="button" class="toast-action" (click)="addOutOfStockAnyway()">Add anyway</button>
+    <button type="button" class="toast-dismiss" aria-label="Dismiss notification" (click)="clearToast()">×</button>
+  </div>
+
+  <section *ngIf="pickerOpen" class="panel app-card product-picker" aria-labelledby="productPickerTitle">
+    <header class="picker-heading">
+      <div>
+        <p class="eyebrow">Barcode linking</p>
+        <h2 id="productPickerTitle">Choose a product</h2>
+      </div>
+      <button type="button" class="picker-close" aria-label="Close product picker" (click)="pickerOpen = false">×</button>
+    </header>
+    <label class="picker-search">
+      <span class="visually-hidden">Search products by name</span>
+      <input class="form-input" type="search" [(ngModel)]="productSearch" name="barcodeProductSearch" placeholder="Search products by name" autocomplete="off" />
+    </label>
+    <p *ngIf="productsLoading" class="picker-message" role="status">Loading products…</p>
+    <p *ngIf="!productsLoading && !filteredProducts.length" class="picker-message">No matching products.</p>
+    <div *ngIf="!productsLoading && filteredProducts.length" class="picker-list">
+      <button *ngFor="let product of filteredProducts" type="button" class="picker-product" [disabled]="linkingBarcode || product.id == null" (click)="linkBarcodeToProduct(product)">
+        <span>
+          <strong>{{ product.name }}</strong>
+          <small>{{ product.brand || product.category || 'Inventory item' }}</small>
+        </span>
+        <span class="picker-price">{{ currency(product.salePrice === undefined ? product.mrp : product.salePrice) }}</span>
+      </button>
+    </div>
+    <p *ngIf="linkingBarcode" class="picker-message" role="status">Linking barcode…</p>
+  </section>
+
+  <section class="panel app-card scan-cart-panel" aria-labelledby="scanCartTitle">
+    <header class="cart-panel-heading">
+      <div>
+        <p class="eyebrow">Current transaction</p>
+        <h2 id="scanCartTitle">Basket <span class="cart-count">{{ cart.itemCount() }}</span></h2>
+      </div>
+      <strong class="cart-total">{{ currency(cart.total()) }}</strong>
+    </header>
+
+    <div *ngIf="cart.items().length; else emptyScanCart" class="scan-cart-list">
+      <article *ngFor="let item of cart.items()" class="scan-cart-item">
+        <div class="scan-cart-item-copy">
+          <strong>{{ item.name }}</strong>
+          <small>{{ currency(item.unitPrice) }} each</small>
+        </div>
+        <div class="scan-cart-quantity" [attr.aria-label]="'Quantity for ' + item.name">
+          <button type="button" [attr.aria-label]="'Decrease quantity of ' + item.name" [disabled]="item.qty <= 1" (click)="cart.decrement(item.productId)">−</button>
+          <span>{{ item.qty }}</span>
+          <button type="button" [attr.aria-label]="'Increase quantity of ' + item.name" (click)="cart.increment(item.productId)">+</button>
+        </div>
+        <strong class="scan-cart-subtotal">{{ currency(item.unitPrice * item.qty) }}</strong>
+        <button type="button" class="scan-cart-remove" [attr.aria-label]="'Remove ' + item.name + ' from basket'" (click)="cart.remove(item.productId)">Remove</button>
+      </article>
+    </div>
+    <ng-template #emptyScanCart>
+      <div class="empty-scan-cart">
+        <strong>No items scanned yet</strong>
+        <p>Your scanned products will appear here.</p>
+      </div>
+    </ng-template>
+
+    <footer class="scan-cart-actions">
+      <button type="button" class="secondary-button btn-secondary" [disabled]="!cart.items().length" (click)="cart.clear()">Clear</button>
+      <button type="button" class="primary-button btn-primary" [disabled]="!cart.items().length" (click)="checkout()">Checkout</button>
+    </footer>
+  </section>
+</main>

@@ -14,5 +14,6 @@
     <include file="classpath:/db/changelog/v1.6-loose-items-and-decimal-stock.xml"/>
     <include file="classpath:/db/changelog/v1.7-product-barcode.xml"/>
     <include file="classpath:/db/changelog/v1.8-khata-customer-ledger.xml"/>
+    <include file="classpath:/db/changelog/v1.9-product-barcode-unique-index.xml"/>
 
 </databaseChangeLog>

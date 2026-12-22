@@ -3,6 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { BarcodeScannerComponent } from '../../shared/barcode-scanner/barcode-scanner.component';
 import { InventoryService, Product } from '../../services/inventory.service';
 
 interface ProductRow {
@@ -25,20 +26,25 @@ type InventoryFilter = 'all' | 'low' | 'out' | 'loose';
 @Component({
   selector: 'app-inventory-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, BarcodeScannerComponent],
   templateUrl: './inventory.component.html',
   styleUrls: ['./inventory.component.css']
 })
 export class InventoryPageComponent implements OnInit {
+  readonly canViewPurchasePrice = localStorage.getItem('kirana-user-role') === 'ADMIN';
   inventory: ProductRow[] = [];
   searchInput = '';
   selectedCategory = 'All Categories';
   activeFilter: InventoryFilter = 'all';
   showForm = false;
+  barcodeScannerOpen = false;
+  barcodeSaveVisible = false;
+  barcodeSaving = false;
   saving = false;
   loading = false;
   loadError = '';
   formError = '';
+  barcodeMessage = '';
   editingId: number | null = null;
   savingStockId: number | null = null;
   deletingId: number | null = null;
@@ -129,10 +135,13 @@ export class InventoryPageComponent implements OnInit {
       isLooseItem: false
     };
     this.formError = '';
+    this.barcodeMessage = '';
     this.showForm = true;
   }
 
   editItem(item: ProductRow): void {
+    this.barcodeScannerOpen = false;
+    this.barcodeSaveVisible = false;
     this.editingId = item.id ?? null;
     this.form = {
       name: item.name,
@@ -146,11 +155,14 @@ export class InventoryPageComponent implements OnInit {
       isLooseItem: item.isLooseItem
     };
     this.formError = '';
+    this.barcodeMessage = '';
     this.showForm = true;
   }
 
   closeForm(): void {
     this.showForm = false;
+    this.barcodeScannerOpen = false;
+    this.barcodeSaveVisible = false;
     this.formError = '';
     this.editingId = null;
   }
@@ -160,7 +172,7 @@ export class InventoryPageComponent implements OnInit {
       name: this.form.name.trim(),
       brand: this.form.brand.trim(),
       category: this.form.category.trim(),
-      barcode: this.form.barcode.trim(),
+      barcode: this.editingId == null ? this.form.barcode.trim() : undefined,
       currentStock: Number(this.form.currentStock ?? 0),
       minStockAlert: Number(this.form.minStockAlert ?? 0),
       purchasePrice: Number(this.form.purchasePrice ?? 0),
@@ -198,6 +210,64 @@ export class InventoryPageComponent implements OnInit {
       error: () => {
         this.saving = false;
         this.formError = 'Unable to save the inventory item right now.';
+      }
+    });
+  }
+
+  scanBarcode(item: ProductRow): void {
+    this.editItem(item);
+    this.barcodeScannerOpen = true;
+  }
+
+  onBarcodeScanned(barcode: string): void {
+    this.form.barcode = barcode;
+    this.barcodeSaveVisible = true;
+    this.actionMessage = '';
+    this.actionError = '';
+  }
+
+  saveBarcode(): void {
+    if (this.editingId == null || !this.form.barcode.trim() || this.barcodeSaving) {
+      return;
+    }
+    this.barcodeSaving = true;
+    this.formError = '';
+    this.barcodeMessage = '';
+    this.actionMessage = '';
+    this.actionError = '';
+    this.inventoryService.assignProductBarcode(this.editingId, this.form.barcode.trim()).subscribe({
+      next: (product) => {
+        this.form.barcode = product.barcode;
+        this.barcodeSaving = false;
+        this.barcodeSaveVisible = false;
+        this.barcodeScannerOpen = false;
+        this.barcodeMessage = `Barcode saved for ${product.name}.`;
+        this.actionMessage = `Barcode saved for ${product.name}.`;
+        this.load();
+      },
+      error: (error: HttpErrorResponse) => {
+        this.barcodeSaving = false;
+        this.formError = error.status === 409
+          ? this.extractServerMessage(error.error) || 'This barcode is already used by another product.'
+          : this.extractServerMessage(error.error) || 'Could not save this barcode. Please try again.';
+        this.actionError = this.formError;
+      }
+    });
+  }
+
+  removeBarcode(item: ProductRow): void {
+    if (!item.barcode) {
+      return;
+    }
+    this.actionMessage = '';
+    this.actionError = '';
+    this.inventoryService.clearProductBarcode(item.id).subscribe({
+      next: () => {
+        this.actionMessage = `Barcode removed from ${item.name}.`;
+        this.load();
+      },
+      error: () => {
+        this.actionError = `Could not remove the barcode from ${item.name}.`;
       }
     });
   }

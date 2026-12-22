@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { QRCodeModule } from 'angularx-qrcode';
 import { Subscription } from 'rxjs';
 
+import { BillingCartService } from '../../services/billing-cart.service';
 import { InventoryService, Product } from '../../services/inventory.service';
 import { KhataCustomer, KhataService } from '../../services/khata.service';
 
@@ -72,13 +73,21 @@ export class BillingPageComponent implements OnInit, OnDestroy {
 
   constructor(
     private readonly inventoryService: InventoryService,
-    private readonly khataService: KhataService
+    private readonly khataService: KhataService,
+    private readonly barcodeCart: BillingCartService
   ) {}
 
   ngOnInit(): void {
     this.subscriptions.add(this.inventoryService.getProducts().subscribe({
       next: (products) => {
         this.products = products;
+        const transferredCart = this.barcodeCart.items().flatMap((item) => {
+          const product = products.find((candidate) => candidate.id === item.productId);
+          return product ? [{ product, quantity: item.qty, unitPrice: item.unitPrice }] : [];
+        });
+        if (transferredCart.length) {
+          this.cart = transferredCart;
+        }
         this.loading = false;
       },
       error: () => {
@@ -384,6 +393,7 @@ export class BillingPageComponent implements OnInit, OnDestroy {
       return;
     }
     this.cart = [];
+    this.barcodeCart.clear();
     this.isMobileCartOpen = false;
     this.customDiscount = 0;
     this.cashReceived = null;
@@ -465,6 +475,7 @@ export class BillingPageComponent implements OnInit, OnDestroy {
             : product;
         });
         this.cart = [];
+        this.barcodeCart.clear();
         this.isMobileCartOpen = false;
         this.customDiscount = 0;
         this.cashReceived = null;
@@ -567,6 +578,7 @@ export class BillingPageComponent implements OnInit, OnDestroy {
             : product;
         });
         this.cart = [];
+        this.barcodeCart.clear();
         this.isMobileCartOpen = false;
         this.customDiscount = 0;
         this.cashReceived = null;

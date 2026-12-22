@@ -163,7 +163,8 @@ public class Product {
     }
 
     public void setBarcode(String barcode) {
-        this.barcode = barcode;
+        String normalized = barcode == null ? null : barcode.trim();
+        this.barcode = normalized == null || normalized.isEmpty() ? null : normalized;
     }
 
     public BigDecimal getCurrentStock() {

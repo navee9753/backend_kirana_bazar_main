@@ -217,7 +217,7 @@
         </div>
 
         <div class="value-grid">
-          <div class="value-tile">
+          <div *ngIf="canViewPurchasePrice" class="value-tile">
             <span>Purchase price</span>
             <strong>₹{{ product.purchasePrice | number:'1.2-2':'en-IN' }}</strong>
             <small>Wholesale cost</small>
@@ -229,7 +229,7 @@
           </div>
         </div>
 
-        <div class="shelf-value">
+        <div *ngIf="canViewPurchasePrice" class="shelf-value">
           <div>
             <span>Total shelf value</span>
             <small>{{ product.currentStock }} {{ product.isLooseItem ? 'Kg' : '' }} × ₹{{ product.purchasePrice | number:'1.2-2':'en-IN' }}</small>

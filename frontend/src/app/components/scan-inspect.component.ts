@@ -41,6 +41,7 @@ interface PublicBarcodeResponse {
   styleUrls: ['./scan-inspect.component.css']
 })
 export class ScanInspectComponent implements OnInit, OnDestroy {
+  readonly canViewPurchasePrice = localStorage.getItem('kirana-user-role') === 'ADMIN';
   scannedBarcode = '';
   matchedProduct: Product | null = null;
   hasCameras = false;

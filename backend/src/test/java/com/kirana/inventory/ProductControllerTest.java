@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -87,6 +88,79 @@ class ProductControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(product)))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void shouldLookupAssignRejectDuplicateAndClearBarcode() throws Exception {
+        String barcode = "scan-" + java.util.UUID.randomUUID();
+        Product first = productRepository.save(Product.builder()
+                .name("Parle-G 800 g")
+                .currentStock(4)
+                .minStockAlert(1)
+                .purchasePrice(new BigDecimal("20.00"))
+                .mrp(new BigDecimal("25.00"))
+                .build());
+        Product second = productRepository.save(Product.builder()
+                .name("Another product")
+                .currentStock(3)
+                .minStockAlert(1)
+                .purchasePrice(new BigDecimal("10.00"))
+                .mrp(new BigDecimal("15.00"))
+                .build());
+
+        mockMvc.perform(put("/api/products/{id}/barcode", first.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"barcode\":\"  " + barcode + "  \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.barcode").value(barcode));
+
+        mockMvc.perform(get("/api/products/barcode/{code}", barcode)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + workerToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(first.getId()))
+                .andExpect(jsonPath("$.name").value("Parle-G 800 g"))
+                .andExpect(jsonPath("$.salePrice").value(25.0))
+                .andExpect(jsonPath("$.stock").value(4))
+                .andExpect(jsonPath("$.barcode").value(barcode))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("purchasePrice"))));
+
+        mockMvc.perform(put("/api/products/{id}/barcode", second.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"barcode\":\"" + barcode + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("This barcode is already used by Parle-G 800 g"));
+
+        mockMvc.perform(delete("/api/products/{id}/barcode", first.getId())
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken()))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/products/barcode/{code}", barcode)
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void shouldHidePurchasePriceFromWorkerProductResponses() throws Exception {
+        productRepository.save(Product.builder()
+                .name("Cost visibility check")
+                .currentStock(1)
+                .minStockAlert(0)
+                .purchasePrice(new BigDecimal("12.34"))
+                .mrp(new BigDecimal("20.00"))
+                .build());
+
+        mockMvc.perform(get("/api/products")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + workerToken()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Cost visibility check")))
+                .andExpect(content().string(org.hamcrest.Matchers.not(containsString("purchasePrice"))));
+
+        mockMvc.perform(get("/api/products")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminToken()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("\"purchasePrice\":12.34")));
     }
 
     @Test

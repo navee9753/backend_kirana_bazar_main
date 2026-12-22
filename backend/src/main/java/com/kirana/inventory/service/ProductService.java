@@ -35,7 +35,46 @@ public class ProductService {
         return productRepository.findAll();
     }
 
+    public Product getProductByBarcode(String barcode) {
+        return productRepository.findByBarcode(barcode.trim())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found for barcode"));
+    }
+
+    @Transactional
+    public Product assignBarcode(Long id, String barcode) {
+        String normalized = barcode == null ? null : barcode.trim();
+        if (normalized == null || normalized.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Barcode is required");
+        }
+        if (normalized.length() > 64) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Barcode must be 64 characters or fewer");
+        }
+
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+        productRepository.findByBarcodeAndIdNot(normalized, id).ifPresent(existing -> {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "This barcode is already used by " + existing.getName()
+            );
+        });
+        product.setBarcode(normalized);
+        return productRepository.save(product);
+    }
+
+    @Transactional
+    public void clearBarcode(Long id) {
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+        product.setBarcode(null);
+        productRepository.save(product);
+    }
+
     public String exportProductsCsv() {
+        return exportProductsCsv(true);
+    }
+
+    public String exportProductsCsv(boolean includePurchasePrice) {
         StringBuilder csv = new StringBuilder(
                 "name,brand,category,barcode,current_stock,min_stock_alert,purchase_price,mrp,is_loose_item\r\n"
         );
@@ -46,7 +85,7 @@ public class ProductService {
                     .append(csvCell(product.getBarcode())).append(',')
                     .append(csvCell(product.getCurrentStock())).append(',')
                     .append(csvCell(product.getMinStockAlert())).append(',')
-                    .append(csvCell(product.getPurchasePrice())).append(',')
+                    .append(csvCell(includePurchasePrice ? product.getPurchasePrice() : null)).append(',')
                     .append(csvCell(product.getMrp())).append(',')
                     .append(csvCell(product.getIsLooseItem())).append("\r\n");
         }
@@ -130,6 +169,10 @@ public class ProductService {
     }
 
     public Product updateProduct(Long id, Product product) {
+        return updateProduct(id, product, true);
+    }
+
+    public Product updateProduct(Long id, Product product, boolean canChangePurchasePrice) {
         Product existing = productRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
 
@@ -140,11 +183,15 @@ public class ProductService {
         existing.setName(product.getName().trim());
         existing.setBrand(product.getBrand());
         existing.setCategory(product.getCategory());
-        existing.setBarcode(product.getBarcode());
+        if (product.getBarcode() != null) {
+            existing.setBarcode(product.getBarcode());
+        }
         existing.setCurrentStock(product.getCurrentStock());
         existing.setMinStockAlert(product.getMinStockAlert());
         existing.setIsLooseItem(product.getIsLooseItem() == null ? false : product.getIsLooseItem());
-        existing.setPurchasePrice(product.getPurchasePrice());
+        if (canChangePurchasePrice) {
+            existing.setPurchasePrice(product.getPurchasePrice());
+        }
         existing.setMrp(product.getMrp());
         return productRepository.save(existing);
     }

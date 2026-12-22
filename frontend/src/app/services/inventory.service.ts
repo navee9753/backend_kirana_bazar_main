@@ -23,6 +23,15 @@ export interface Product {
   hsn?: string;
 }
 
+export interface BarcodeProduct {
+  id: number;
+  name: string;
+  salePrice: number;
+  stock: number;
+  unit: string;
+  barcode: string;
+}
+
 export interface Khata {
   id?: number;
   customerName: string;
@@ -206,6 +215,25 @@ export class InventoryService {
       product,
       `Update product: ${product.name}`
     );
+  }
+
+  getProductByBarcode(barcode: string): Observable<BarcodeProduct> {
+    return this.http.get<BarcodeProduct>(
+      `${this.productUrl}/barcode/${encodeURIComponent(barcode)}`,
+      { headers: this.authHeaders() }
+    );
+  }
+
+  assignProductBarcode(id: number, barcode: string): Observable<BarcodeProduct> {
+    return this.http.put<BarcodeProduct>(
+      `${this.productUrl}/${id}/barcode`,
+      { barcode },
+      { headers: this.authHeaders() }
+    );
+  }
+
+  clearProductBarcode(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.productUrl}/${id}/barcode`, { headers: this.authHeaders() });
   }
 
   deductStockBatch(items: Array<{ productId: number; quantity: number }>): Observable<void> {

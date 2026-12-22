@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.20.xsd">
+
+    <changeSet id="v1.9-product-barcode-unique-index" author="copilot">
+        <createIndex tableName="products" indexName="uk_products_barcode" unique="true" where="barcode IS NOT NULL">
+            <column name="barcode"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>
